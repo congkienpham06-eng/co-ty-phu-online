@@ -1,0 +1,13 @@
+{
+  "name": "co-ty-phu-don-bay",
+  "version": "1.0.0",
+  "description": "Cờ tỷ phú bản tín dụng & đòn bẩy — chơi online nhiều người",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}

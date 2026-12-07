@@ -1,0 +1,3021 @@
+<title>Tỷ Phú Đòn Bẩy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600;6..96,700&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --ground:#F3F4F5; --panel:#FFFFFF; --panel-2:#F8F9FA; --sunk:#E9EBEE;
+  --ink:#13171A; --ink-2:#49525A; --ink-3:#777F87;
+  --rule:#D7DBDF; --rule-2:#E6E9EC;
+  --brand:#15503C; --brand-ink:#FFFFFF;
+  --debit:#9B2C20;
+  --r1:#157F55; --r2:#B07D00; --r3:#B5381B; --r4:#7B1228;
+  --g-brown:#6B4A3A; --g-lblue:#3E88B0; --g-pink:#B14A7E; --g-orange:#C4711F;
+  --g-red:#A8322A; --g-yellow:#B38F17; --g-green:#2A6E49; --g-dblue:#2A4A8A;
+  --p1:#2E6DD6; --p2:#2E9B4F; --p3:#E53A26; --p4:#D64A9E;
+  --p5:#7E4A86; --p6:#2A9FB8; --p7:#6E4A18; --p8:#2B3C8F;
+  /* Bàn cờ 3D có bảng màu RIÊNG, cố định ở cả light và dark — nó là vật thể
+     vật lý trên bàn, đổi màu theo chế độ trình duyệt thì mất hết chiều sâu
+     (nền trắng + ô trắng = phẳng lì). Chỉ giao diện xung quanh mới theo theme. */
+  --b-felt:#2A4A3C; --b-rim:#1B3127;
+  --b-tile:#F5F2E9; --b-tile2:#E7E2D3; --b-edge:#C4BCA6;
+  --b-line:#1C211D;      /* đường ranh giới giữa các ô — gần như đen */
+  --b-centre:#EFEBDE;
+  --b-ink:#191E1A; --b-ink2:#4B544C; --b-ink3:#7B847C;
+  --shadow:0 1px 2px rgba(20,26,21,.08), 0 6px 18px -8px rgba(20,26,21,.18);
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --body:"Archivo",system-ui,-apple-system,Segoe UI,sans-serif;
+  --disp:"Bodoni Moda","Archivo",Georgia,serif;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --ground:#0E1114; --panel:#171A1E; --panel-2:#1D2126; --sunk:#111418;
+  --ink:#E7EAEC; --ink-2:#A3AAB1; --ink-3:#757D85;
+  --rule:#2D3338; --rule-2:#242A2F;
+  --brand:#4FBE8E; --brand-ink:#0E1114;
+  --debit:#E8766A;
+  --r1:#48B389; --r2:#DCAB2B; --r3:#E2663C; --r4:#E0526B;
+  --g-brown:#A3765F; --g-lblue:#6FB4D6; --g-pink:#DE7FAD; --g-orange:#E89C4A;
+  --g-red:#D9655C; --g-yellow:#DDB93A; --g-green:#58A47B; --g-dblue:#7D9CDE;
+  --p1:#6AA2F2; --p2:#52C277; --p3:#F2705C; --p4:#E884C0;
+  --p5:#AE7ABC; --p6:#46BDD4; --p7:#B8904F; --p8:#5C6FD8;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -10px rgba(0,0,0,.7);
+}}
+:root[data-theme="dark"]{
+  --ground:#0E1114; --panel:#171A1E; --panel-2:#1D2126; --sunk:#111418;
+  --ink:#E7EAEC; --ink-2:#A3AAB1; --ink-3:#757D85;
+  --rule:#2D3338; --rule-2:#242A2F;
+  --brand:#4FBE8E; --brand-ink:#0E1114;
+  --debit:#E8766A;
+  --r1:#48B389; --r2:#DCAB2B; --r3:#E2663C; --r4:#E0526B;
+  --g-brown:#A3765F; --g-lblue:#6FB4D6; --g-pink:#DE7FAD; --g-orange:#E89C4A;
+  --g-red:#D9655C; --g-yellow:#DDB93A; --g-green:#58A47B; --g-dblue:#7D9CDE;
+  --p1:#6AA2F2; --p2:#52C277; --p3:#F2705C; --p4:#E884C0;
+  --p5:#AE7ABC; --p6:#46BDD4; --p7:#B8904F; --p8:#5C6FD8;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -10px rgba(0,0,0,.7);
+}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font-family:var(--body);
+  font-size:14px;line-height:1.5;margin:0;padding:0;
+  -webkit-font-smoothing:antialiased;}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:2px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+
+/* ---------- shell ---------- */
+.wrap{max-width:1420px;margin:0 auto;padding:18px 20px 40px}
+.masthead{display:flex;align-items:flex-end;justify-content:space-between;
+  gap:20px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:4px}
+.brandname{font-family:var(--disp);font-weight:700;font-size:clamp(26px,3.4vw,40px);
+  line-height:.95;letter-spacing:-.015em;margin:0;text-wrap:balance}
+.brandname em{font-style:italic;font-weight:600}
+.tagline{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-3);font-weight:600;margin-top:6px}
+.mast-right{display:flex;gap:8px;align-items:center}
+.ghost{background:none;border:1px solid var(--rule);border-radius:3px;
+  padding:6px 11px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.ghost:hover{border-color:var(--ink-2);color:var(--ink)}
+.pick{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.pick select{font:inherit;letter-spacing:0;text-transform:none;font-size:12.5px;
+  color:var(--ink);background:var(--panel);border:1px solid var(--rule);
+  border-radius:3px;padding:5px 7px}
+.seg{display:flex;border:1px solid var(--rule);border-radius:3px;overflow:hidden}
+.segb{background:none;border:0;padding:6px 11px;font-size:12px;font-weight:600;
+  color:var(--ink-3);border-right:1px solid var(--rule)}
+.segb:last-child{border-right:0}
+.segb:hover{color:var(--ink);background:var(--panel-2)}
+.segb.on{background:var(--brand);color:var(--brand-ink)}
+.segb.on:hover{background:var(--brand);color:var(--brand-ink)}
+
+/* ---------- market tape ---------- */
+.tape{display:flex;gap:0;flex-wrap:wrap;border-bottom:1px solid var(--rule);
+  background:var(--panel);margin-bottom:16px}
+.tape-cell{padding:9px 16px;border-right:1px solid var(--rule-2);flex:0 0 auto}
+.tape-k{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
+.tape-v{font-family:var(--mono);font-size:15px;font-weight:600;margin-top:1px;font-variant-numeric:tabular-nums}
+.mk-growth{color:var(--r1)} .mk-normal{color:var(--ink-2)} .mk-recession{color:var(--r4)}
+
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 352px;gap:20px;align-items:start}
+@media (max-width:1060px){.cols{grid-template-columns:1fr}}
+
+/* ---------- sân khấu 3D ---------- */
+.boardbox{background:var(--panel);border:1px solid var(--rule);box-shadow:var(--shadow)}
+#stage{position:relative;aspect-ratio:4/3;min-height:340px;
+  background:radial-gradient(120% 95% at 50% 4%,
+    color-mix(in srgb,var(--b-felt) 26%,var(--sunk)) 0%,
+    color-mix(in srgb,var(--b-rim) 52%,var(--sunk)) 100%);
+  cursor:grab;touch-action:none;overflow:hidden}
+#stage.pickdeck{cursor:pointer}
+#stage.drag{cursor:grabbing}
+#stage canvas{display:block;width:100%;height:100%}
+#stage .fallback{position:absolute;inset:0;display:grid;place-items:center;text-align:center;
+  padding:28px;font-size:13px;color:var(--ink-2);line-height:1.6}
+.stage-hud{position:absolute;left:11px;bottom:10px;display:flex;gap:7px;align-items:center;
+  pointer-events:none}
+.chip{background:color-mix(in srgb,var(--panel) 86%,transparent);border:1px solid var(--rule);
+  border-radius:3px;padding:3px 8px;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  font-weight:700;color:var(--ink-3);backdrop-filter:blur(6px)}
+.stage-cam{position:absolute;right:11px;bottom:10px;display:flex;gap:5px}
+.camb{background:color-mix(in srgb,var(--panel) 86%,transparent);border:1px solid var(--rule);
+  border-radius:3px;width:27px;height:27px;display:grid;place-items:center;font-size:13px;
+  color:var(--ink-2);backdrop-filter:blur(6px);line-height:1}
+.camb:hover{color:var(--ink);border-color:var(--ink-2)}
+#tip{position:absolute;pointer-events:none;z-index:9;background:var(--panel);
+  border:1px solid var(--ink-2);box-shadow:0 8px 22px -8px rgba(0,0,0,.45);
+  padding:8px 11px;max-width:230px;font-size:12px;line-height:1.45;opacity:0;
+  transition:opacity .12s ease}
+#tip.on{opacity:1}
+#tip .tn{font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px}
+#tip .tb{width:9px;height:9px;border-radius:1px;flex:0 0 auto}
+#tip .tr{display:flex;justify-content:space-between;gap:12px;margin-top:3px;color:var(--ink-2)}
+#tip .tr b{font-family:var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+#tip .tw{color:var(--debit);font-weight:600;margin-top:3px;font-size:11.5px}
+
+/* thanh nội dung thẻ: nằm đáy khung, không che lá thẻ 3D đang giữ */
+#cardbar{position:absolute;left:50%;transform:translateX(-50%);bottom:13px;z-index:8;
+  display:flex;align-items:center;gap:11px;max-width:calc(100% - 22px);
+  background:color-mix(in srgb,var(--panel) 93%,transparent);
+  border:1px solid var(--ink-2);border-radius:4px;padding:8px 11px;
+  box-shadow:0 12px 32px -12px rgba(0,0,0,.5);backdrop-filter:blur(8px)}
+.cb-deck{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;
+  color:var(--panel);background:var(--band);padding:3px 7px;border-radius:2px;flex:0 0 auto}
+.cb-text{font-size:13.5px;font-weight:600;color:var(--ink);min-width:0}
+#cardbar .btn{padding:6px 14px;font-size:12.5px;flex:0 0 auto}
+
+.dicebox{display:flex;gap:6px;align-items:center;margin-right:4px}
+.die{width:36px;height:36px;background:var(--panel);border:1px solid var(--rule);
+  display:grid;place-items:center;font-family:var(--mono);font-weight:600;
+  font-size:19px;border-radius:4px}
+
+/* ---------- nhật ký ---------- */
+.ledger{max-height:260px;overflow-y:auto;padding:4px 13px 10px;
+  display:flex;flex-direction:column;gap:0;font-size:12px}
+.lg{display:flex;gap:8px;padding:3.5px 0;border-bottom:1px dotted var(--rule-2);align-items:baseline}
+.lg-t{font-family:var(--mono);font-size:9.5px;color:var(--ink-3);flex:0 0 2.2em;font-variant-numeric:tabular-nums}
+.lg-m{flex:1;color:var(--ink-2);min-width:0}
+.lg strong{color:var(--ink);font-weight:600}
+.lg .dr{color:var(--debit);font-family:var(--mono);font-weight:600}
+.lg .cr{color:var(--r1);font-family:var(--mono);font-weight:600}
+.lg.hi{background:color-mix(in srgb,var(--brand) 9%,transparent);margin:0 -6px;padding-left:6px;padding-right:6px}
+
+/* ---------- actions ---------- */
+.actionbar{display:flex;gap:8px;padding:12px;border-top:1px solid var(--rule);
+  background:var(--panel-2);flex-wrap:wrap;align-items:center}
+.btn{background:var(--brand);color:var(--brand-ink);border:1px solid var(--brand);
+  border-radius:3px;padding:9px 18px;font-weight:600;font-size:13.5px;letter-spacing:.01em}
+.btn:hover{filter:brightness(1.12)}
+.btn:disabled{opacity:.35;cursor:not-allowed;filter:none}
+.btn.sec{background:transparent;color:var(--ink);border-color:var(--rule)}
+.btn.sec:hover{border-color:var(--ink-2);filter:none;background:var(--panel)}
+.btn.sec:disabled{opacity:.3}
+.hint{font-size:12px;color:var(--ink-3);margin-left:auto;text-align:right;max-width:40ch}
+
+/* ---------- rail ---------- */
+.rail{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--rule);box-shadow:var(--shadow)}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:9px 13px;border-bottom:1px solid var(--rule)}
+.card-t{font-size:10px;letter-spacing:.15em;text-transform:uppercase;font-weight:700;color:var(--ink-3)}
+.card-b{padding:13px}
+
+/* balance sheet */
+.bs-name{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.bs-dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+.bs-who{font-family:var(--disp);font-size:20px;font-weight:700;line-height:1}
+.bs-tag{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
+.rows{display:flex;flex-direction:column;gap:0}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+  padding:5.5px 0;border-bottom:1px dotted var(--rule-2)}
+.row:last-child{border-bottom:0}
+.row-k{font-size:12px;color:var(--ink-2)}
+.row-v{font-family:var(--mono);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.row.tot{border-top:1.5px solid var(--ink);border-bottom:0;margin-top:5px;padding-top:7px}
+.row.tot .row-k{font-weight:700;color:var(--ink);font-size:12.5px}
+.row.tot .row-v{font-size:16px}
+.neg{color:var(--debit)}
+
+/* rating meter */
+.meter{margin-top:14px}
+.meter-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.meter-l{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
+.rate-badge{display:inline-flex;align-items:center;gap:6px}
+.rate-let{font-family:var(--mono);font-weight:600;font-size:16px;letter-spacing:.02em}
+.rate-pc{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.track{height:9px;background:var(--sunk);position:relative;border:1px solid var(--rule-2)}
+.fill{position:absolute;inset:0 auto 0 0;transition:width .35s ease}
+.fill.t4{background-image:repeating-linear-gradient(45deg,transparent 0 3px,rgba(255,255,255,.3) 3px 6px)}
+.ticks{position:absolute;inset:0;pointer-events:none}
+.tick{position:absolute;top:0;bottom:0;width:1px;background:var(--panel);opacity:.9}
+.bands{display:flex;margin-top:4px;font-family:var(--mono);font-size:9px;color:var(--ink-3);
+  font-variant-numeric:tabular-nums}
+.bands span{flex:0 0 20%;position:relative}
+.bands span:last-child{flex:1}
+
+/* standings */
+.stand{display:flex;flex-direction:column}
+.pl{display:grid;grid-template-columns:auto 1fr auto;gap:9px;align-items:center;
+  padding:9px 13px;border-bottom:1px solid var(--rule-2)}
+.pl:last-child{border-bottom:0}
+.pl.active{background:color-mix(in srgb,var(--brand) 8%,transparent);
+  box-shadow:inset 3px 0 0 var(--brand)}
+.pl.dead{opacity:.42}
+.pl-dot{width:9px;height:9px;border-radius:50%}
+.pl-n{font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px;min-width:0}
+.pl-n span{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:700;
+  border:1px solid var(--rule);padding:0 4px;border-radius:2px;flex:0 0 auto}
+.pl-fig{text-align:right;line-height:1.25}
+.pl-nw{font-family:var(--mono);font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.pl-sub{font-family:var(--mono);font-size:10px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+
+/* debts list */
+.dlist{display:flex;flex-direction:column;gap:0}
+.dl{display:flex;justify-content:space-between;gap:8px;padding:6px 0;
+  border-bottom:1px dotted var(--rule-2);font-size:12px;align-items:baseline}
+.dl:last-child{border-bottom:0}
+.dl-due{font-family:var(--mono);font-size:10px;color:var(--ink-3)}
+.dl-due.urgent{color:var(--debit);font-weight:600}
+.empty{font-size:12px;color:var(--ink-3);font-style:italic;padding:2px 0}
+
+/* ---------- modal ---------- */
+.scrim{position:fixed;inset:0;background:color-mix(in srgb,var(--ground) 72%,#000);
+  display:grid;place-items:center;padding:16px;z-index:50;overflow-y:auto}
+.scrim[hidden]{display:none}
+/* bảng dạt sang bên để không che bàn cờ; bàn cờ phía sau vẫn bấm/xoay được.
+   Khi mở, JS đặt left/top tuyệt đối để kéo thả được và nhớ vị trí. */
+.scrim.aside{background:none;pointer-events:none;padding:0}
+.scrim.aside .modal{pointer-events:auto;position:absolute;
+  width:min(400px,calc(100vw - 16px));
+  box-shadow:0 26px 70px -14px rgba(0,0,0,.5)}
+@media (max-width:900px){
+  .scrim.aside .modal{width:min(540px,calc(100vw - 16px))}
+}
+.draghandle{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  position:relative;padding-right:42px}
+.draghandle.dragging{cursor:grabbing}
+.draghandle::after{content:"";position:absolute;top:50%;right:15px;margin-top:-7px;
+  width:15px;height:14px;color:var(--ink-3);opacity:.6;
+  background-image:radial-gradient(currentColor .9px,transparent 1.1px);
+  background-size:5px 5px}
+
+.modal{background:var(--panel);border:1px solid var(--rule);box-shadow:0 24px 60px -16px rgba(0,0,0,.5);
+  width:min(620px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column}
+.modal.wide{width:min(760px,100%)}
+.m-h{padding:16px 20px 14px;border-bottom:2px solid var(--ink)}
+.m-eyebrow{font-size:10px;letter-spacing:.17em;text-transform:uppercase;font-weight:700;color:var(--debit)}
+.m-t{font-family:var(--disp);font-size:25px;font-weight:700;line-height:1.05;margin:5px 0 0;text-wrap:balance}
+.m-b{padding:16px 20px;overflow-y:auto;flex:1}
+.m-f{padding:13px 20px;border-top:1px solid var(--rule);display:flex;gap:9px;
+  align-items:center;background:var(--panel-2);flex-wrap:wrap}
+.need{display:flex;gap:0;border:1px solid var(--rule);margin-bottom:16px;background:var(--panel-2);flex-wrap:wrap}
+.need>div{padding:9px 14px;border-right:1px solid var(--rule-2);flex:1 1 auto}
+.need>div:last-child{border-right:0}
+.need-k{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
+.need-v{font-family:var(--mono);font-size:19px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+
+.opt{border:1px solid var(--rule);margin-bottom:12px}
+.opt-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+  padding:9px 13px;background:var(--panel-2);border-bottom:1px solid var(--rule-2);flex-wrap:wrap}
+.opt-t{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.opt-note{font-size:11.5px;color:var(--ink-3)}
+.opt-b{padding:5px 13px 10px}
+.line{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;
+  padding:7px 0;border-bottom:1px dotted var(--rule-2)}
+.line:last-child{border-bottom:0}
+.line-m{min-width:0}
+.line-n{font-weight:600;font-size:13px}
+.line-d{font-size:11px;color:var(--ink-3);margin-top:1px}
+.line-d .warn{color:var(--debit);font-weight:600}
+.line-v{font-family:var(--mono);font-size:14px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.mini{background:transparent;border:1px solid var(--rule);border-radius:3px;
+  padding:5px 11px;font-size:12px;font-weight:600;white-space:nowrap}
+.mini:hover{border-color:var(--ink);background:var(--panel-2)}
+.mini:disabled{opacity:.3;cursor:not-allowed}
+.mini.go{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.mini.go:hover{filter:brightness(1.12);background:var(--brand)}
+.slide{display:flex;gap:10px;align-items:center;padding:4px 0 8px}
+.slide input[type=range]{flex:1;accent-color:var(--brand);min-width:0}
+.rules{font-size:13px;line-height:1.6;color:var(--ink-2)}
+.rules h4{font-family:var(--disp);font-size:17px;color:var(--ink);margin:18px 0 6px;font-weight:700}
+.rules h4:first-child{margin-top:0}
+.rules ul{margin:0;padding-left:19px}
+.rules li{margin-bottom:5px}
+.rules b{color:var(--ink)}
+.rules table{width:100%;border-collapse:collapse;margin:8px 0;font-size:12.5px}
+.rules .scroller{overflow-x:auto;margin:8px -2px;padding-bottom:2px}
+.rules table.tight{font-size:11px;min-width:520px}
+.rules table.tight th,.rules table.tight td{padding:3.5px 5px;white-space:nowrap}
+.rules tr.grp td{background:var(--panel-2);font-weight:700;color:var(--ink);
+  font-size:11px;letter-spacing:.02em;padding-top:7px}
+.rules .gdot{display:inline-block;width:9px;height:9px;border-radius:1px;
+  margin-right:6px;vertical-align:-1px}
+.rules p{margin:6px 0}
+.rules .dname{font-weight:700;color:var(--ink);font-size:12px;letter-spacing:.1em;
+  text-transform:uppercase;margin:14px 0 4px}
+.rules ol.cards{margin:0;padding-left:21px;font-size:12.5px}
+.rules ol.cards li{margin-bottom:3px;padding-left:2px}
+.rules .note{font-size:12px;color:var(--ink-3);border-left:2px solid var(--rule);
+  padding-left:10px;margin-top:12px}
+.rules th,.rules td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--rule-2)}
+.rules th{font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3)}
+.rules td.n{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---------- sảnh chờ & chế độ xem ---------- */
+#specBar{background:color-mix(in srgb,var(--r2) 16%,var(--panel));
+  border:1px solid var(--r2);border-radius:4px;padding:9px 14px;margin-bottom:14px;
+  font-size:13px;color:var(--ink)}
+#lobby{position:fixed;inset:0;z-index:40;overflow-y:auto;padding:22px 16px 40px;
+  background:color-mix(in srgb,var(--ground) 94%,#000);backdrop-filter:blur(3px)}
+.lob{max-width:620px;margin:0 auto;background:var(--panel);border:1px solid var(--rule);
+  border-radius:5px;box-shadow:var(--shadow);padding:20px 22px 22px}
+.lob-h{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;
+  border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:16px}
+.lob-h h2{font-family:var(--disp);font-size:26px;font-weight:700;margin:0;line-height:1.1}
+.rcode{font-family:var(--mono);font-size:22px;letter-spacing:.1em;color:var(--brand)}
+.invite{display:flex;gap:7px;margin-top:11px;max-width:420px}
+.invite input{font:inherit;font-family:var(--mono);font-size:12px;flex:1;min-width:0;
+  color:var(--ink-2);background:var(--panel-2);border:1px solid var(--rule);
+  border-radius:3px;padding:7px 9px}
+.invite .btn{padding:7px 12px;font-size:12.5px;white-space:nowrap}
+.lob-h p{margin:7px 0 0;font-size:13px;color:var(--ink-2);max-width:46ch}
+.lob-warn{background:color-mix(in srgb,var(--debit) 11%,var(--panel));
+  border:1px solid var(--debit);border-radius:4px;padding:10px 13px;margin-bottom:14px;
+  font-size:12.5px;color:var(--ink)}
+.lob-note{background:var(--panel-2);border:1px solid var(--rule);border-radius:4px;
+  padding:8px 12px;margin-bottom:14px;font-size:12.5px;color:var(--ink-2)}
+.fld{display:block;margin-bottom:15px}
+.fld>span{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+  font-weight:700;color:var(--ink-3);margin-bottom:6px}
+.fld input{font:inherit;font-size:15px;width:100%;max-width:280px;color:var(--ink);
+  background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:8px 11px}
+.fld input:disabled{background:var(--panel-2);color:var(--ink-3)}
+.sws{display:flex;gap:7px;flex-wrap:wrap}
+.sw{position:relative;background:var(--panel);border:1px solid var(--rule);border-radius:4px;
+  padding:7px;width:46px;height:46px;display:grid;place-items:center}
+.sw:hover:not(:disabled){border-color:var(--ink-2)}
+.sw.on{border-color:var(--ink);border-width:2px;box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 30%,transparent)}
+.sw.taken{opacity:.35;cursor:not-allowed}
+.sw .chip{width:22px;height:22px;border-radius:50%;display:block}
+.sw .shp{font-size:20px;line-height:1;color:var(--ink)}
+.sw .x{position:absolute;bottom:-2px;left:0;right:0;font-size:7.5px;letter-spacing:.04em;
+  text-transform:uppercase;font-weight:700;color:var(--ink-3)}
+.lob-act{display:flex;gap:9px;align-items:center;flex-wrap:wrap;
+  border-top:1px solid var(--rule);padding-top:15px;margin-top:4px}
+.lob-wait{font-size:13px;color:var(--ink-3);font-style:italic}
+.lob-seats{margin-top:18px;border-top:1px solid var(--rule);padding-top:14px}
+.lseat{display:flex;align-items:center;gap:9px;padding:7px 0;
+  border-bottom:1px dotted var(--rule-2);font-size:13.5px}
+.lseat:last-child{border-bottom:0}
+.lseat .chip{width:13px;height:13px;border-radius:50%;flex:0 0 auto}
+.lseat .shp{font-size:15px;color:var(--ink-2);width:17px;text-align:center}
+.lname{font-weight:600;flex:1;min-width:0}
+.lseat .tag{font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;
+  color:var(--ink-3);border:1px solid var(--rule);padding:1px 5px;border-radius:2px}
+.segb:disabled{opacity:.4;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <div>
+      <h1 class="brandname">Tỷ Phú <em>Đòn Bẩy</em></h1>
+      <div class="tagline">Cờ tỷ phú &mdash; bản tín dụng &amp; đòn bẩy</div>
+    </div>
+    <div class="mast-right">
+      <div class="seg" role="group" aria-label="Chế độ">
+        <button class="segb" id="mLocal">Với bot</button>
+        <button class="segb on" id="mOnline">Với bạn</button>
+      </div>
+      <label class="pick">Người chơi
+        <select id="nPlayers">
+          <option>2</option><option>3</option><option>4</option><option>5</option>
+          <option>6</option><option>7</option><option>8</option>
+        </select>
+      </label>
+      <div class="seg" role="group" aria-label="Số xúc xắc">
+        <button class="segb" id="dice1">1 cục</button>
+        <button class="segb on" id="dice2">2 cục</button>
+      </div>
+      <button class="ghost" id="btnRules">Luật chơi</button>
+      <button class="ghost" id="btnSettle">Chốt ván</button>
+      <button class="ghost" id="btnNew">Game mới</button>
+    </div>
+  </header>
+
+  <div class="tape" id="tape"></div>
+  <div id="specBar" hidden>Bạn đang <b>xem</b> ván đang chạy. Hết ván sẽ về sảnh chờ.</div>
+  <div id="lobby" hidden></div>
+
+  <div class="cols">
+    <div class="boardbox">
+      <div id="stage">
+        <div class="stage-hud">
+          <span class="chip" id="hudRound"></span>
+          <span class="chip" id="hudTurn"></span>
+        </div>
+        <div class="stage-cam">
+          <button class="camb" id="camL" title="Quay trái" aria-label="Quay trái">↺</button>
+          <button class="camb" id="camR" title="Quay phải" aria-label="Quay phải">↻</button>
+          <button class="camb" id="camT" title="Nhìn từ trên" aria-label="Nhìn từ trên">▣</button>
+          <button class="camb" id="camF" title="Về góc mặc định" aria-label="Về góc mặc định">⌂</button>
+        </div>
+        <div id="tip"></div>
+        <div id="cardbar" hidden>
+          <span class="cb-deck" id="cbDeck"></span>
+          <span class="cb-text" id="cbText"></span>
+          <button class="btn" id="cbOk">Xong</button>
+        </div>
+      </div>
+      <div class="actionbar">
+        <div class="dicebox"><div class="die" id="d0">–</div><div class="die" id="d1">–</div></div>
+        <button class="btn" id="btnRoll">Tung xúc xắc</button>
+        <button class="btn sec" id="btnManage">Quản lý tài sản</button>
+        <button class="btn sec" id="btnEnd" disabled>Kết thúc lượt</button>
+        <div class="hint" id="hint"></div>
+      </div>
+    </div>
+
+    <aside class="rail">
+      <section class="card">
+        <div class="card-h"><span class="card-t">Bảng cân đối</span><span class="card-t" id="bsTurn"></span></div>
+        <div class="card-b" id="bs"></div>
+      </section>
+      <section class="card">
+        <div class="card-h"><span class="card-t">Công nợ cá nhân</span></div>
+        <div class="card-b" id="debts"></div>
+      </section>
+      <section class="card">
+        <div class="card-h"><span class="card-t">Xếp hạng</span><span class="card-t">Giá trị ròng</span></div>
+        <div class="stand" id="stand"></div>
+      </section>
+    </aside>
+  </div>
+
+  <section class="card" style="margin-top:16px">
+    <div class="card-h"><span class="card-t">Nhật ký sổ sách</span>
+      <span class="card-t">Kéo chuột trên bàn cờ để xoay &middot; lăn chuột để zoom</span></div>
+    <div class="ledger" id="ledger"></div>
+  </section>
+</div>
+
+<div class="scrim" id="scrim" hidden><div class="modal" id="modal"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/* ============================ BÀN CỜ ============================ */
+const G={
+  brown:{vn:"Nâu",h:50},   lblue:{vn:"Xanh nhạt",h:50}, pink:{vn:"Hồng",h:100},
+  orange:{vn:"Cam",h:100}, red:{vn:"Đỏ",h:150},         yellow:{vn:"Vàng",h:150},
+  green:{vn:"Lục",h:200},  dblue:{vn:"Xanh đậm",h:200}
+};
+const BOARD=[
+ {t:"go",n:"Xuất Phát",ic:"→"},
+ {t:"p",g:"brown",n:"Hà Giang",p:60,r:[2,10,30,90,160,250]},
+ {t:"chest",n:"Khí Vận",ic:"⚑"},
+ {t:"p",g:"brown",n:"Lai Châu",p:60,r:[4,20,60,180,320,450]},
+ {t:"tax",n:"Thuế thu nhập",amt:200,ic:"⚖"},
+ {t:"rail",n:"Ga Hà Nội",p:200,ic:"☰"},
+ {t:"p",g:"lblue",n:"Cao Bằng",p:100,r:[6,30,90,270,400,550]},
+ {t:"chance",n:"Cơ Hội",ic:"?"},
+ {t:"p",g:"lblue",n:"Bắc Kạn",p:100,r:[6,30,90,270,400,550]},
+ {t:"p",g:"lblue",n:"Tuyên Quang",p:120,r:[8,40,100,300,450,600]},
+ {t:"jail",n:"Thăm Tù",ic:"▦"},
+ {t:"p",g:"pink",n:"Thái Nguyên",p:140,r:[10,50,150,450,625,750]},
+ {t:"util",n:"Điện Lực",p:150,ic:"⚡"},
+ {t:"p",g:"pink",n:"Phú Thọ",p:140,r:[10,50,150,450,625,750]},
+ {t:"p",g:"pink",n:"Vĩnh Phúc",p:160,r:[12,60,180,500,700,900]},
+ {t:"rail",n:"Ga Vinh",p:200,ic:"☰"},
+ {t:"p",g:"orange",n:"Bắc Ninh",p:180,r:[14,70,200,550,750,950]},
+ {t:"chest",n:"Khí Vận",ic:"⚑"},
+ {t:"p",g:"orange",n:"Hải Dương",p:180,r:[14,70,200,550,750,950]},
+ {t:"p",g:"orange",n:"Hưng Yên",p:200,r:[16,80,220,600,800,1000]},
+ {t:"parking",n:"Bãi Đỗ Xe",ic:"○"},
+ {t:"p",g:"red",n:"Thanh Hóa",p:220,r:[18,90,250,700,875,1050]},
+ {t:"chance",n:"Cơ Hội",ic:"?"},
+ {t:"p",g:"red",n:"Nghệ An",p:220,r:[18,90,250,700,875,1050]},
+ {t:"p",g:"red",n:"Huế",p:240,r:[20,100,300,750,925,1100]},
+ {t:"rail",n:"Ga Đà Nẵng",p:200,ic:"☰"},
+ {t:"p",g:"yellow",n:"Đà Lạt",p:260,r:[22,110,330,800,975,1150]},
+ {t:"p",g:"yellow",n:"Nha Trang",p:260,r:[22,110,330,800,975,1150]},
+ {t:"util",n:"Cấp Nước",p:150,ic:"♒"},
+ {t:"p",g:"yellow",n:"Vũng Tàu",p:280,r:[24,120,360,850,1025,1200]},
+ {t:"gotojail",n:"Vào Tù",ic:"→▦"},
+ {t:"p",g:"green",n:"Hải Phòng",p:300,r:[26,130,390,900,1100,1275]},
+ {t:"p",g:"green",n:"Cần Thơ",p:300,r:[26,130,390,900,1100,1275]},
+ {t:"chest",n:"Khí Vận",ic:"⚑"},
+ {t:"p",g:"green",n:"Đà Nẵng",p:320,r:[28,150,450,1000,1200,1400]},
+ {t:"rail",n:"Ga Sài Gòn",p:200,ic:"☰"},
+ {t:"chance",n:"Cơ Hội",ic:"?"},
+ {t:"p",g:"dblue",n:"Hà Nội",p:350,r:[35,175,500,1100,1300,1500]},
+ {t:"tax",n:"Thuế xa xỉ",amt:150,ic:"⚖"},
+ {t:"p",g:"dblue",n:"TP.HCM",p:400,r:[50,200,600,1400,1700,2000]}
+];
+const RAIL_RENT=[0,25,50,100,200];
+
+/* ============================ HẰNG SỐ KINH TẾ ============================ */
+const CFG={
+  startCash:400, salary:200, propTax:.02,
+  sellVol:.70,        // bán chủ động
+  sellForced:.55,     // bán gấp dưới áp lực
+  mortgage:.50, redeem:.55,
+  limitRatio:.50,     // hạn mức = 50% tài sản thế chấp được
+  principalMin:.20,   // gốc bắt buộc mỗi vòng
+  playerPremium:.05,  // nợ người chơi = lãi ngân hàng + 5%
+  deferRounds:2, jailFee:50, maxHouse:5
+};
+const TIERS=[
+  {max:.20,let:"AAA",rate:.06,tier:1},
+  {max:.40,let:"A",  rate:.09,tier:2},
+  {max:.60,let:"B",  rate:.13,tier:3},
+  {max:Infinity,let:"C",rate:.18,tier:4}
+];
+const MARKETS={
+  growth:   {vn:"Tăng trưởng",rent:1.2,rate:-.02},
+  normal:   {vn:"Bình thường",rent:1.0,rate:0},
+  recession:{vn:"Suy thoái",  rent:0.7,rate:+.04}
+};
+
+/* ============================ TRẠNG THÁI ============================ */
+let S;
+let DICE=2;        // chế độ xúc xắc, giữ ngoài S để qua Game mới vẫn còn
+let NPLAYERS=3;    // số người chơi, 2–8
+const NAMES=["Bạn","Minh","Lan","Hùng","Mai","Tuấn","Thảo","Nam"];
+/** 8 kiểu dáng quân cờ — nhận dạng chính, vì 8 màu không thể phân biệt hết */
+const SHAPES=["trụ","nón","cầu","hộp","kim tự tháp","bát diện","vòng","khối 12 mặt"];
+/** seats: [{name,color,shape,bot}] — không truyền thì dựng ván với bot như cũ */
+function newGame(seats){
+  const roster = seats && seats.length ? seats
+    : Array.from({length:NPLAYERS},(_,i)=>({name:NAMES[i],color:i,shape:i,bot:i>0}));
+  S={
+    round:1, turnNo:0, cur:0, market:"normal", buildAt:-1, dice:DICE,
+    phase:"roll",          // roll | acted | over
+    lastRoll:[0,0], busy:false,
+    props:BOARD.map(()=>({own:null,houses:0,mortg:false,frozen:0})),
+    log:[], chance:shuffle(CHANCE.map((_,i)=>i)), chest:shuffle(CHEST.map((_,i)=>i)),
+    players:roster.map((r,i)=>({
+      id:i, name:r.name||NAMES[i], bot:!!r.bot,
+      cv:"--p"+((r.color!=null?r.color:i)+1), shape:(r.shape!=null?r.shape:i),
+      cash:CFG.startCash, pos:0, jail:0, inJail:false,
+      bank:0, debts:[], goCount:0, outCards:0, dead:false}))
+  };
+  say("Khai cuộc &mdash; <strong>"+S.players.length+" người</strong>. Mỗi người <strong>"+
+      money(CFG.startCash)+"</strong> tiền mặt, lương qua Xuất Phát <strong>"+
+      money(CFG.salary)+"</strong>, tung <strong>"+S.dice+" cục</strong> xúc xắc.");
+  renderAll();
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+const P=()=>S.players[S.cur];
+/** người chơi của MÌNH — local thì luôn là 0, online thì theo ghế */
+const ME=()=>S.players[Math.min(myId,S.players.length-1)]||S.players[0];
+const alive=()=>S.players.filter(p=>!p.dead);
+const money=v=>(v<0?"−":"")+Math.abs(Math.round(v)).toLocaleString("vi-VN")+"$";
+const pct=v=>Math.round(v*100)+"%";
+
+/* ============================ SỔ SÁCH ============================ */
+function owned(p){const o=[];S.props.forEach((x,i)=>{if(x.own===p.id)o.push(i);});return o;}
+/** giá mỗi công trình; nhà ga & điện/nước không xây được nên bằng 0 */
+function houseCost(i){const g=BOARD[i].g;return g?G[g].h:0;}
+/** tài sản thanh lý: tiền mặt + 55% đất chưa thế chấp + 50% vốn nhà */
+function assets(p){
+  let v=p.cash;
+  for(const i of owned(p)){
+    const pr=S.props[i];
+    if(!pr.mortg) v+=BOARD[i].p*CFG.sellForced;
+    v+=pr.houses*houseCost(i)*.5;
+  }
+  return v;
+}
+/** hạn mức tín dụng: 50% giá trị còn thế chấp được */
+function limit(p){
+  let v=0;
+  for(const i of owned(p)){
+    const pr=S.props[i];
+    if(!pr.mortg) v+=BOARD[i].p;
+    v+=pr.houses*houseCost(i);
+  }
+  return Math.round(v*CFG.limitRatio);
+}
+function debtTotal(p){return p.bank+p.debts.reduce((s,d)=>s+d.amount,0);}
+function leverage(p){const a=assets(p);return a<=0?(debtTotal(p)>0?2:0):debtTotal(p)/a;}
+function rating(p){const l=leverage(p);return TIERS.find(t=>l<t.max);}
+function bankRate(p){
+  return Math.max(.04, rating(p).rate+MARKETS[S.market].rate);
+}
+function playerRate(p){return bankRate(p)+CFG.playerPremium;}
+function netWorth(p){return assets(p)-debtTotal(p);}
+function headroom(p){return Math.max(0, limit(p)-p.bank);}
+
+/* ============================ NHẬT KÝ ============================ */
+function say(html,hi){S.log.push({r:S.round,html,hi:!!hi});if(S.log.length>160)S.log.shift();drawLedger();}
+const dr=v=>'<span class="dr">−'+money(v).replace("−","")+'</span>';
+const cr=v=>'<span class="cr">+'+money(v).replace("−","")+'</span>';
+const who=p=>'<strong>'+p.name+'</strong>';
+
+/* ============================ BỘ MÀU ============================ */
+function groupPos(g){const a=[];BOARD.forEach((c,i)=>{if(c.t==="p"&&c.g===g)a.push(i);});return a;}
+/** độc quyền: sở hữu đủ bộ VÀ không ô nào bị thế chấp */
+function hasSet(p,g){
+  const a=groupPos(g);
+  return a.every(i=>S.props[i].own===p.id && !S.props[i].mortg);
+}
+function countType(p,t){return owned(p).filter(i=>BOARD[i].t===t&&!S.props[i].mortg).length;}
+
+function rentOf(i,dice){
+  const c=BOARD[i],pr=S.props[i],mk=MARKETS[S.market].rent;
+  if(pr.mortg) return 0;
+  const o=S.players[pr.own];
+  if(c.t==="rail") return Math.round(RAIL_RENT[countType(o,"rail")]*mk);
+  if(c.t==="util"){const n=countType(o,"util");return Math.round(dice*(n===2?10:4)*mk);}
+  let base;
+  if(pr.houses>0) base=c.r[pr.houses];
+  else base=c.r[0]*(hasSet(o,c.g)?2:1);
+  return Math.round(base*mk);
+}
+
+/* ============================ THẺ ============================ */
+const CHANCE=[
+  {m:"Về Xuất Phát, nhận lương.",f:async p=>{await moveTo(p,0,true);}},
+  {m:"Cổ tức cuối năm: +100$.",f:async p=>{p.cash+=100;say(who(p)+" nhận cổ tức "+cr(100)+".");}},
+  {m:"Phí kiểm toán: −75$.",f:async p=>{await demand(p,75,{reason:"phí kiểm toán"});}},
+  {m:"Bị thanh tra — vào tù ngay.",f:async p=>{jail(p);}},
+  {m:"Thẻ ra tù miễn phí.",f:async p=>{p.outCards++;say(who(p)+" giữ <strong>thẻ ra tù</strong>.");}},
+  {m:"Tái cấp vốn: ngân hàng xóa 15% dư nợ.",f:async p=>{
+    if(p.bank<=0){p.cash+=60;say(who(p)+" không có nợ, nhận "+cr(60)+" phí hoàn tất hồ sơ.");}
+    else{const c=Math.round(p.bank*.15);p.bank-=c;say(who(p)+" tái cấp vốn, xóa "+cr(c)+" dư nợ.",1);}}},
+  {m:"Tiến 3 ô.",f:async p=>{await moveTo(p,(p.pos+3)%40,true);}},
+  {m:"Lùi 3 ô.",f:async p=>{await moveTo(p,(p.pos+37)%40,false);}},
+  {m:"Thua kiện: trả mỗi người 50$.",f:async p=>{
+    for(const q of alive()) if(q.id!==p.id&&!p.dead) await demand(p,50,{creditor:q.id,reason:"án phí"});}},
+  {m:"Thu hồi công nợ: mỗi người trả bạn 25$.",f:async p=>{
+    for(const q of alive()) if(q.id!==p.id) await demand(q,25,{creditor:p.id,reason:"công nợ"});}}
+];
+const CHEST=[
+  {m:"Hoàn thuế: +150$.",f:async p=>{p.cash+=150;say(who(p)+" được hoàn thuế "+cr(150)+".");}},
+  {m:"Sửa chữa nhà cửa: −100$.",f:async p=>{await demand(p,100,{reason:"sửa nhà"});}},
+  {m:"Về Xuất Phát, nhận lương.",f:async p=>{await moveTo(p,0,true);}},
+  {m:"Tiền bảo hiểm đáo hạn: +50$.",f:async p=>{p.cash+=50;say(who(p)+" nhận "+cr(50)+".");}},
+  {m:"Thẻ ra tù miễn phí.",f:async p=>{p.outCards++;say(who(p)+" giữ <strong>thẻ ra tù</strong>.");}},
+  {m:"Phí bảo trì 2% giá trị đất.",f:async p=>{
+    const v=Math.round(owned(p).reduce((s,i)=>s+BOARD[i].p,0)*.02);
+    if(v>0) await demand(p,v,{reason:"phí bảo trì"}); else say(who(p)+" chưa có đất, không phải nộp.");}},
+  {m:"Bán cổ phiếu: +200$.",f:async p=>{p.cash+=200;say(who(p)+" bán cổ phiếu "+cr(200)+".");}},
+  {m:"Lãi phạt: dư nợ ngân hàng +10%.",f:async p=>{
+    if(p.bank<=0){p.cash+=50;say(who(p)+" không nợ nần, nhận "+cr(50)+".");}
+    else{const c=Math.round(p.bank*.1);p.bank+=c;say(who(p)+" bị tính lãi phạt "+dr(c)+" vào dư nợ.",1);}}},
+  {m:"Trốn thuế bị phát hiện — vào tù.",f:async p=>{jail(p);}},
+  {m:"Phí bảo hiểm: −80$.",f:async p=>{await demand(p,80,{reason:"phí bảo hiểm"});}}
+];
+
+/* ============================ THANH TOÁN ============================ */
+/**
+ * Yêu cầu trả tiền. Trả về "paid" | "deferred" | "bankrupt".
+ * creditor = id người chơi nhận tiền (null = ngân hàng)
+ */
+async function demand(p,amount,o){
+  o=o||{}; amount=Math.round(amount);
+  if(amount<=0||p.dead) return "paid";
+  const cname=o.creditor!=null?S.players[o.creditor].name:"ngân hàng";
+
+  // 1. Kiểm tra khả năng thanh toán: nợ vượt tài sản thanh lý => phá sản ngay
+  if(assets(p) < debtTotal(p)+amount){
+    say(who(p)+" mất khả năng thanh toán: nợ "+money(debtTotal(p)+amount)+
+        " vượt tài sản thanh lý "+money(assets(p))+".",1);
+    await bankrupt(p,o.creditor); return "bankrupt";
+  }
+  // 2. Đủ tiền mặt -> trả luôn
+  if(p.cash>=amount){ settle(p,amount,o); return "paid"; }
+  // 3. Phải huy động vốn (và có thể hoãn nếu là nợ người chơi)
+  const canDefer = o.creditor!=null && !o.isDeferred;
+  const res = p.bot ? botRaise(p,amount,canDefer,o) : await humanRaise(p,amount,canDefer,o,cname);
+  if(res==="defer"){
+    const rate=playerRate(p);
+    p.debts.push({to:o.creditor,amount,rate,bornGo:p.goCount,reason:o.reason||""});
+    say(who(p)+" <strong>hoãn</strong> "+money(amount)+" nợ "+S.players[o.creditor].name+
+        " — lãi "+pct(rate)+"/vòng, hạn "+CFG.deferRounds+" vòng.",1);
+    return "deferred";
+  }
+  if(res==="bankrupt"){ await bankrupt(p,o.creditor); return "bankrupt"; }
+  settle(p,amount,o); return "paid";
+}
+function settle(p,amount,o){
+  p.cash-=amount;
+  if(o.creditor!=null){
+    const c=S.players[o.creditor]; c.cash+=amount;
+    say(who(p)+" trả "+dr(amount)+" cho "+who(c)+(o.reason?" ("+o.reason+")":"")+".");
+  } else {
+    say(who(p)+" trả ngân hàng "+dr(amount)+(o.reason?" ("+o.reason+")":"")+".");
+  }
+}
+
+/* ---- hành động huy động vốn (dùng chung cho modal & bot) ---- */
+function doBorrow(p,amt){
+  amt=Math.min(Math.round(amt),headroom(p));
+  if(amt<=0) return 0;
+  p.bank+=amt; p.cash+=amt;
+  say(who(p)+" <strong>vay</strong> "+cr(amt)+" — lãi "+pct(bankRate(p))+"/vòng, hạng "+rating(p).let+".",1);
+  return amt;
+}
+function doSell(p,i,forced){
+  const pr=S.props[i],c=BOARD[i];
+  let take=0;
+  if(pr.houses>0){take+=pr.houses*houseCost(i)*.5;}
+  if(!pr.mortg) take+=c.p*(forced?CFG.sellForced:CFG.sellVol);
+  take=Math.round(take);
+  pr.own=null;pr.houses=0;pr.mortg=false;pr.frozen=0;
+  p.cash+=take;
+  say(who(p)+(forced?" <strong>bán gấp</strong> ":" bán ")+c.n+" — thu "+cr(take)+
+      (forced?' <span class="dr">(ép giá 55%)</span>':" (70%)")+".",forced);
+  marginCall(p);
+  return take;
+}
+function doMortgage(p,i){
+  const pr=S.props[i],c=BOARD[i];
+  if(pr.mortg||pr.houses>0) return 0;
+  const take=Math.round(c.p*CFG.mortgage);
+  pr.mortg=true;p.cash+=take;
+  const broke=hasSetBefore(p,c.g);
+  say(who(p)+" <strong>thế chấp</strong> "+c.n+" — thu "+cr(take)+
+      (broke?' <span class="dr">(phá bộ '+G[c.g].vn+")</span>":"")+".",1);
+  marginCall(p);
+  return take;
+}
+function hasSetBefore(p,g){
+  const a=groupPos(g);
+  return a.every(i=>S.props[i].own===p.id) && a.filter(i=>S.props[i].mortg).length===1;
+}
+function doSellHouse(p,i){
+  const pr=S.props[i];
+  if(pr.houses<=0) return 0;
+  const take=Math.round(houseCost(i)*.5);
+  pr.houses--; p.cash+=take;
+  say(who(p)+" bán 1 công trình ở "+BOARD[i].n+" — thu "+cr(take)+".");
+  marginCall(p);
+  return take;
+}
+/** sau khi bán/thế chấp, hạn mức tụt -> bị gọi trả phần vượt */
+function marginCall(p){
+  const ex=p.bank-limit(p);
+  if(ex<=0) return;
+  const pay=Math.min(ex,p.cash);
+  p.cash-=pay; p.bank-=pay;
+  say('<strong class="dr">MARGIN CALL</strong> — '+who(p)+" vượt hạn mức, bị siết "+dr(pay)+
+      (pay<ex?" (còn thiếu "+money(ex-pay)+")":"")+".",1);
+}
+
+/**
+ * Quyền xây: chỉ cần là đất của mình, chưa thế chấp, chưa đạt trần,
+ * và lượt này vừa dừng vào đúng ô đó. Không còn đòi đủ bộ màu, và
+ * cũng không còn luật "xây đều" — luật đó chỉ tồn tại để phục vụ
+ * điều kiện bộ màu nên bỏ theo. Bộ màu giờ chỉ còn tác dụng ×2 tiền
+ * thuê khi chưa xây (mục 3 bảng luật).
+ */
+function canBuild(p,i){
+  const c=BOARD[i],pr=S.props[i];
+  if(c.t!=="p"||pr.own!==p.id||pr.mortg) return false;
+  if(pr.houses>=CFG.maxHouse) return false;
+  return S.buildAt===i;
+}
+/**
+ * Vì sao chưa xây được ở ô này. Trả về null nếu xây được.
+ * Quyền xây tính THEO TỪNG BỘ MÀU, không theo tổng số ô sở hữu —
+ * giữ 1 ô Hồng + 1 ô Cam là 1/3 của mỗi bộ, chưa đủ bộ nào.
+ */
+function buildBlock(p,i){
+  const c=BOARD[i], pr=S.props[i];
+  if(c.t!=="p") return "ô này không xây được";
+  if(pr.own!==p.id) return "không phải đất của bạn";
+  if(pr.mortg) return "đang thế chấp, giải chấp mới xây được";
+  if(pr.houses>=CFG.maxHouse) return "đã đạt trần biệt thự";
+  if(S.buildAt!==i) return "phải dừng vào đúng ô này mới xây";
+  return null;
+}
+/* bán công trình: mỗi ô độc lập, không còn ràng buộc bán đều */
+function canSellHouse(p,i){
+  return S.props[i].own===p.id && S.props[i].houses>0;
+}
+
+/* ============================ PHÁ SẢN ============================ */
+async function bankrupt(p,killerId){
+  p.dead=true;
+  let pot=p.cash; p.cash=0;
+  const list=owned(p);
+  for(const i of list){
+    const pr=S.props[i];
+    if(!pr.mortg) pot+=BOARD[i].p*CFG.sellForced;
+    pot+=pr.houses*houseCost(i)*.5;
+  }
+  pot=Math.round(pot);
+  say('<strong class="dr">PHÁ SẢN</strong> — '+who(p)+" thanh lý toàn bộ, thu về "+money(pot)+".",1);
+
+  // bậc 1: ngân hàng
+  if(p.bank>0){
+    const t=Math.min(pot,p.bank); pot-=t;
+    say("① Ngân hàng nhận "+money(t)+(t<p.bank?" — mất "+money(p.bank-t):" — thu đủ")+".");
+    p.bank=0;
+  }
+  // bậc 2: kẻ kết liễu
+  const claims=p.debts.filter(d=>!S.players[d.to].dead).map(d=>({to:d.to,amount:d.amount}));
+  if(killerId!=null && !S.players[killerId].dead){
+    const k=claims.filter(c=>c.to===killerId).reduce((s,c)=>s+c.amount,0);
+    const t=Math.min(pot,k); pot-=t;
+    if(t>0){S.players[killerId].cash+=t;
+      say("② Kẻ kết liễu <strong>"+S.players[killerId].name+"</strong> nhận "+money(t)+".");}
+    else say("② Kẻ kết liễu <strong>"+S.players[killerId].name+"</strong> không có khoản nợ nào để thu.");
+    for(let j=claims.length-1;j>=0;j--) if(claims[j].to===killerId) claims.splice(j,1);
+  }
+  // bậc 3: chủ nợ còn lại, lớn trước; đồng hạng chia theo tỷ lệ
+  const byP={}; for(const c of claims) byP[c.to]=(byP[c.to]||0)+c.amount;
+  const tiersOrd=Object.entries(byP).map(([k,v])=>({to:+k,amount:v}))
+      .sort((a,b)=>b.amount-a.amount);
+  const groups=[];
+  for(const c of tiersOrd){
+    const g=groups[groups.length-1];
+    if(g&&g[0].amount===c.amount) g.push(c); else groups.push([c]);
+  }
+  for(const g of groups){
+    const tot=g.reduce((s,c)=>s+c.amount,0);
+    if(pot<=0){ g.forEach(c=>say("③ "+S.players[c.to].name+" <span class='dr'>mất trắng "+money(c.amount)+"</span>.")); continue; }
+    const share=Math.min(1,pot/tot);
+    for(const c of g){
+      const t=Math.round(c.amount*share);
+      S.players[c.to].cash+=t; pot-=t;
+      say("③ "+S.players[c.to].name+" nhận "+money(t)+
+          (t<c.amount?" / "+money(c.amount)+" <span class='dr'>(mất "+money(c.amount-t)+")</span>":" — đủ"));
+    }
+  }
+  p.debts=[];
+  // giải phóng đất: phá dỡ công trình, đóng băng 1 vòng
+  const nAlive=alive().length;
+  for(const i of list){
+    const pr=S.props[i];
+    pr.own=null; pr.houses=0; pr.mortg=false;
+    pr.frozen=S.turnNo+Math.max(1,nAlive);
+  }
+  if(list.length) say("→ "+list.length+" ô đất bị <strong>phá dỡ công trình</strong> và "+
+      "<strong>đóng băng</strong> 1 vòng trước khi lên sàn lại.");
+  // xóa nợ mà người khác nợ người đã chết
+  for(const q of S.players) q.debts=q.debts.filter(d=>d.to!==p.id);
+  checkWin();
+}
+function checkWin(){
+  const a=alive();
+  if(a.length<=1){
+    const w=a[0];
+    if(w) say('<strong>KẾT THÚC</strong> — '+who(w)+" là người cuối cùng còn trụ lại.",1);
+    finish(w,"Người cuối cùng còn trụ lại");
+    return true;
+  }
+  return false;
+}
+function finish(w,why){
+  S.phase="over";
+  renderAll(); pushLater();
+  if(w) openModal(`<div class="m-h"><div class="m-eyebrow">${why}</div>
+      <h2 class="m-t">${w.name} thắng</h2></div>
+      <div class="m-b"><div class="need">
+        <div><div class="need-k">Giá trị ròng</div><div class="need-v">${money(netWorth(w))}</div></div>
+        <div><div class="need-k">Dư nợ</div><div class="need-v">${money(w.bank)}</div></div>
+        <div><div class="need-k">Hạng</div><div class="need-v">${rating(w).let}</div></div>
+        <div><div class="need-k">Số vòng</div><div class="need-v">${S.round}</div></div>
+      </div></div>
+      <div class="m-f"><button class="btn" id="mNew">Chơi lại</button></div>`,
+      ()=>{document.getElementById("mNew").onclick=()=>{closeModal();newGame();};});
+}
+
+/* ============================ DI CHUYỂN & Ô ============================ */
+async function moveTo(p,to,forward){
+  const passGo = forward && to<=p.pos;
+  p.pos=to;
+  await B3.glide(p,to);
+  renderBoard();
+  if(passGo) { if(await onPassGo(p)==="dead") return; }
+  await land(p,lastSum());
+}
+async function step(p,n){
+  const from=p.pos;
+  p.pos=(p.pos+n)%40;
+  await B3.hop(p,from,n);
+  renderBoard();
+  if(p.pos<from){ if(await onPassGo(p)==="dead") return; }
+  await land(p,n);
+}
+
+/** Qua Xuất Phát = chốt sổ: lương, thuế tài sản, lãi + gốc ngân hàng, lãi nợ cá nhân */
+async function onPassGo(p){
+  p.goCount++;
+  p.cash+=CFG.salary;
+  say(who(p)+" qua Xuất Phát — lương "+cr(CFG.salary)+". <em>Chốt sổ vòng "+p.goCount+".</em>",1);
+
+  // thuế tài sản 2%
+  const land_=owned(p).reduce((s,i)=>s+BOARD[i].p,0);
+  if(land_>0){
+    const tax=Math.round(land_*CFG.propTax);
+    if(await demand(p,tax,{reason:"thuế tài sản 2%"})==="bankrupt") return "dead";
+  }
+  // ngân hàng: lãi + 20% gốc, rồi nợ còn lại nhân lãi
+  if(p.bank>0){
+    const rate=bankRate(p);
+    const min=Math.round(p.bank*(rate+CFG.principalMin));
+    const before=p.bank;
+    say("Ngân hàng yêu cầu tối thiểu "+money(min)+" trên dư nợ "+money(before)+
+        " (lãi "+pct(rate)+" + gốc 20%).");
+    const r=await demand(p,min,{reason:"lãi + gốc"});
+    if(r==="bankrupt") return "dead";
+    p.bank=Math.max(0,Math.round((before-min)*(1+rate)));
+    if(p.bank>0) say("Dư nợ vòng sau: ("+money(before-min)+") × "+(1+rate).toFixed(2)+
+        " = <strong>"+money(p.bank)+"</strong>.");
+    else say("<strong>Trả hết nợ ngân hàng.</strong>");
+  }
+  // nợ cá nhân
+  for(const d of [...p.debts]){
+    if(!p.debts.includes(d)) continue;
+    const due=p.goCount-d.bornGo>=CFG.deferRounds;
+    if(due){
+      say(who(p)+" <strong>đến hạn</strong> trả "+S.players[d.to].name+" "+money(d.amount)+".",1);
+      p.debts=p.debts.filter(x=>x!==d);
+      const r=await demand(p,d.amount,{creditor:d.to,reason:"nợ đến hạn",isDeferred:true});
+      if(r==="bankrupt") return "dead";
+    } else {
+      const add=Math.round(d.amount*d.rate);
+      d.amount+=add;
+      say("Nợ "+S.players[d.to].name+" cộng lãi "+pct(d.rate)+" → "+money(d.amount)+
+          " (còn "+(CFG.deferRounds-(p.goCount-d.bornGo))+" vòng).");
+    }
+  }
+  return "ok";
+}
+
+async function land(p,dice){
+  const i=p.pos,c=BOARD[i],pr=S.props[i];
+  if(c.t==="p"||c.t==="rail"||c.t==="util"){
+    if(pr.frozen>S.turnNo){
+      say(who(p)+" dừng ở "+c.n+" — <strong>đất đóng băng</strong>, chưa được mua.");
+    } else if(pr.own===null){
+      await offerBuy(p,i);
+    } else if(pr.own!==p.id){
+      const o=S.players[pr.own];
+      const rent=rentOf(i,dice);
+      if(rent<=0) say(who(p)+" dừng ở "+c.n+" — đất đang thế chấp, miễn thuê.");
+      else{
+        say(who(p)+" dừng ở "+c.n+" của "+who(o)+" — tiền thuê <strong>"+money(rent)+"</strong>"+
+            (MARKETS[S.market].rent!==1?" ("+MARKETS[S.market].vn+" ×"+MARKETS[S.market].rent+")":"")+".");
+        await demand(p,rent,{creditor:o.id,reason:"tiền thuê "+c.n});
+      }
+    } else {
+      if(c.t==="p"&&!pr.mortg&&pr.houses<CFG.maxHouse){
+        S.buildAt=i;
+        say(who(p)+" về đất của mình: "+c.n+" — <strong>được xây 1 công trình</strong> ở đây lượt này.",1);
+      } else {
+        const why=buildBlock(p,i);
+        say(who(p)+" về đất của mình: "+c.n+
+            (why?' — <em>chưa xây được: '+why+"</em>":"")+".");
+      }
+    }
+  }
+  else if(c.t==="tax"){
+    say(who(p)+" dừng ở "+c.n+".");
+    await demand(p,c.amt,{reason:c.n});
+  }
+  else if(c.t==="gotojail"){ jail(p); }
+  else if(c.t==="chance"||c.t==="chest"){
+    const isCh=c.t==="chance", deck=isCh?CHANCE:CHEST, key=isCh?"chance":"chest";
+    if(!S[key].length) S[key]=shuffle(deck.map((_,k)=>k));
+    const card=deck[S[key].shift()];
+    if(!p.bot&&B3.ready){
+      say(who(p)+" dừng ở ô <strong>"+(isCh?"Cơ Hội":"Khí Vận")+"</strong> — bấm vào chồng thẻ để rút.");
+      await promptDraw(isCh);
+    }
+    say('<strong>'+(isCh?"Cơ Hội":"Khí Vận")+":</strong> "+card.m);
+    await B3.drawCard(isCh,card.m);
+    if(p.bot){ if(B3.ready) await new Promise(r=>setTimeout(r,900)); }
+    else await waitCard(isCh,card);
+    await B3.dismissCard();
+    await card.f(p);
+  }
+  else if(c.t==="parking") say(who(p)+" nghỉ ở Bãi Đỗ Xe.");
+  else if(c.t==="jail") say(who(p)+" ghé thăm tù, vô sự.");
+  else if(c.t==="go") say(who(p)+" đứng ngay Xuất Phát.");
+  renderAll();
+}
+function jail(p){
+  p.pos=10;p.inJail=true;p.jail=0;
+  say(who(p)+" <strong>vào tù</strong> — không nhận lương khi đi qua Xuất Phát.",1);
+  renderBoard();
+}
+
+/* ============================ MUA ĐẤT ============================ */
+async function offerBuy(p,i){
+  const c=BOARD[i];
+  if(p.bot){ if(botWantsBuy(p,i)) buy(p,i); else say(who(p)+" bỏ qua "+c.n+" ("+money(c.p)+").");
+    return; }
+  return new Promise(res=>{
+    const hr=headroom(p), short=Math.max(0,c.p-p.cash);
+    const canCash=p.cash>=c.p, canLoan=short>0&&short<=hr;
+    const setBar=hasSetWouldComplete(p,i);
+    openModal(`<div class="m-h"><div class="m-eyebrow">Đất trống</div>
+      <h2 class="m-t">${c.n}</h2></div>
+      <div class="m-b">
+        <div class="need">
+          <div><div class="need-k">Giá</div><div class="need-v">${money(c.p)}</div></div>
+          <div><div class="need-k">Tiền mặt</div><div class="need-v">${money(p.cash)}</div></div>
+          <div><div class="need-k">Hạn mức còn</div><div class="need-v">${money(hr)}</div></div>
+        </div>
+        ${c.t==="p"?`<div class="opt"><div class="opt-h"><span class="opt-t">Bộ ${G[c.g].vn}</span>
+          <span class="opt-note">${setBar}</span></div>
+          <div class="opt-b"><div class="line"><div class="line-m">
+          <div class="line-n">Thuê trần ${money(c.r[0])} &middot; đủ bộ ${money(c.r[0]*2)} &middot; 1 nhà ${money(c.r[1])} &middot; biệt thự ${money(c.r[5])}</div>
+          <div class="line-d">Giá mỗi công trình ${money(G[c.g].h)}</div></div></div></div></div>`:""}
+        <div class="opt-note" style="margin:-6px 0 12px">Kéo thanh tiêu đề để dời bảng đi chỗ khác &mdash; bàn cờ phía sau vẫn xoay và soi được.</div>
+        ${short>0?`<div class="opt"><div class="opt-h"><span class="opt-t">Thiếu ${money(short)}</span>
+          <span class="opt-note">${canLoan?"Vay "+money(short)+" → lãi "+pct(bankRate(p))+"/vòng":"Vượt hạn mức tín dụng"}</span></div></div>`:""}
+      </div>
+      <div class="m-f">
+        <button class="btn" id="bBuy" ${canCash?"":"disabled"}>Mua ${money(c.p)}</button>
+        ${short>0?`<button class="btn sec" id="bLev" ${canLoan?"":"disabled"}>Vay ${money(short)} rồi mua</button>`:""}
+        <button class="btn sec" id="bSkip">Bỏ qua</button>
+      </div>`,()=>{
+      document.getElementById("bBuy").onclick=()=>{closeModal();buy(p,i);res();};
+      const lv=document.getElementById("bLev");
+      if(lv) lv.onclick=()=>{closeModal();doBorrow(p,short);buy(p,i);res();};
+      document.getElementById("bSkip").onclick=()=>{closeModal();say(who(p)+" bỏ qua "+c.n+".");res();};
+    },"aside");
+  });
+}
+function hasSetWouldComplete(p,i){
+  const a=groupPos(BOARD[i].g);
+  const mine=a.filter(j=>S.props[j].own===p.id).length;
+  if(mine===a.length-1) return "Mua ô này là ĐỦ BỘ — thuê ×2 và được xây";
+  return "Đang giữ "+mine+"/"+a.length+" ô";
+}
+function buy(p,i){
+  const c=BOARD[i];
+  p.cash-=c.p; S.props[i].own=p.id;
+  say(who(p)+" mua <strong>"+c.n+"</strong> "+dr(c.p)+
+      (c.t==="p"&&hasSet(p,c.g)?" — <strong>đủ bộ "+G[c.g].vn+"!</strong>":"")+".",
+      c.t==="p"&&hasSet(p,c.g));
+  renderAll();
+}
+
+/* ============================ MODAL HUY ĐỘNG VỐN ============================ */
+function humanRaise(p,amount,canDefer,o,cname){
+  return new Promise(res=>{
+    const draw=()=>{
+      const short=Math.max(0,amount-p.cash);
+      const hr=headroom(p);
+      const sellable=owned(p).filter(i=>S.props[i].houses===0);
+      const mortgable=owned(p).filter(i=>!S.props[i].mortg&&S.props[i].houses===0);
+      const housed=owned(p).filter(i=>canSellHouse(p,i));
+      const rt=bankRate(p), prt=playerRate(p);
+
+      // dự báo hạng sau khi vay hết short
+      const simLev=(extra)=>{const a=assets(p)+extra, d=debtTotal(p)+extra; return a<=0?2:d/a;};
+      const afterLet=(()=>{const l=simLev(Math.min(short,hr));return TIERS.find(t=>l<t.max).let;})();
+
+      let html=`<div class="m-h"><div class="m-eyebrow">Thiếu tiền mặt</div>
+        <h2 class="m-t">Phải trả ${money(amount)} cho ${cname}</h2></div>
+        <div class="m-b">
+        <div class="need">
+          <div><div class="need-k">Phải trả</div><div class="need-v">${money(amount)}</div></div>
+          <div><div class="need-k">Tiền mặt</div><div class="need-v">${money(p.cash)}</div></div>
+          <div><div class="need-k">Còn thiếu</div><div class="need-v ${short>0?"neg":""}">${money(short)}</div></div>
+          <div><div class="need-k">Thanh lý được</div><div class="need-v">${money(assets(p))}</div></div>
+        </div>`;
+
+      // 1. VAY
+      html+=`<div class="opt"><div class="opt-h">
+        <span class="opt-t">1 &middot; Vay ngân hàng</span>
+        <span class="opt-note">Hạn mức còn <b class="num">${money(hr)}</b> &middot; lãi ${pct(rt)}/vòng</span></div>
+        <div class="opt-b">`;
+      if(hr<=0) html+=`<div class="empty">Hết hạn mức — phải bán hoặc thế chấp để có tiền (nhưng cả hai đều làm hạn mức tụt thêm).</div>`;
+      else{
+        const sug=Math.min(short,hr);
+        html+=`<div class="slide"><input type="range" id="loanR" min="0" max="${hr}" step="10" value="${sug}">
+          <span class="num" id="loanV" style="font-weight:600;min-width:5.5em;text-align:right">${money(sug)}</span></div>
+          <div class="line"><div class="line-m"><div class="line-n">Chi phí giữ nợ</div>
+          <div class="line-d" id="loanD">Lãi ${money(Math.round(sug*rt))}/vòng &middot; tối thiểu ${money(Math.round(sug*(rt+CFG.principalMin)))}/vòng &middot; hạng sau vay <b>${afterLet}</b></div></div>
+          <div class="line-v"></div><button class="mini go" id="bLoan">Vay</button></div>`;
+      }
+      html+=`</div></div>`;
+
+      // 2. BÁN GẤP
+      html+=`<div class="opt"><div class="opt-h">
+        <span class="opt-t">2 &middot; Bán gấp</span>
+        <span class="opt-note">Chỉ thu <b>55%</b> giá gốc — mất 15% vì bán dưới áp lực</span></div>
+        <div class="opt-b">`;
+      if(!sellable.length) html+=`<div class="empty">Không còn đất trống công trình để bán. Hãy bán công trình trước.</div>`;
+      sellable.sort((a,b)=>BOARD[a].p-BOARD[b].p).forEach(i=>{
+        const c=BOARD[i],take=Math.round(c.p*(S.props[i].mortg?0:CFG.sellForced));
+        const breaks=c.t==="p"&&hasSet(p,c.g);
+        html+=`<div class="line"><div class="line-m"><div class="line-n">${c.n}</div>
+          <div class="line-d">Giá gốc ${money(c.p)}${S.props[i].mortg?" &middot; <span class='warn'>đã thế chấp, thu 0$</span>":""}${breaks?" &middot; <span class='warn'>phá bộ "+G[c.g].vn+"</span>":""} &middot; mất quyền sở hữu</div></div>
+          <div class="line-v">${money(take)}</div>
+          <button class="mini" data-sell="${i}">Bán</button></div>`;
+      });
+      html+=`</div></div>`;
+
+      // 3. THẾ CHẤP
+      html+=`<div class="opt"><div class="opt-h">
+        <span class="opt-t">3 &middot; Thế chấp</span>
+        <span class="opt-note">Thu <b>50%</b>, giữ đất, giải chấp ${pct(CFG.redeem)} &middot; mất tiền thuê &amp; mất độc quyền bộ màu</span></div>
+        <div class="opt-b">`;
+      if(!mortgable.length) html+=`<div class="empty">Không còn đất nào thế chấp được.</div>`;
+      mortgable.sort((a,b)=>BOARD[a].p-BOARD[b].p).forEach(i=>{
+        const c=BOARD[i],take=Math.round(c.p*CFG.mortgage);
+        const breaks=c.t==="p"&&hasSet(p,c.g);
+        const after=p.bank-(limit(p)-Math.round(c.p*CFG.limitRatio));
+        html+=`<div class="line"><div class="line-m"><div class="line-n">${c.n}</div>
+          <div class="line-d">Giải chấp ${money(Math.round(c.p*CFG.redeem))}${breaks?" &middot; <span class='warn'>PHÁ BỘ "+G[c.g].vn+" — cả bộ mất ×2</span>":""}${after>0?" &middot; <span class='warn'>margin call "+money(after)+"</span>":""}</div></div>
+          <div class="line-v">${money(take)}</div>
+          <button class="mini" data-mort="${i}">Thế chấp</button></div>`;
+      });
+      html+=`</div></div>`;
+
+      // 4. BÁN CÔNG TRÌNH
+      if(housed.length){
+        html+=`<div class="opt"><div class="opt-h">
+          <span class="opt-t">4 &middot; Bán công trình</span>
+          <span class="opt-note">Thu <b>50%</b> vốn xây &middot; phải bán đều trong bộ</span></div>
+          <div class="opt-b">`;
+        housed.forEach(i=>{
+          const c=BOARD[i],pr=S.props[i];
+          html+=`<div class="line"><div class="line-m"><div class="line-n">${c.n}
+            <span class="num" style="color:var(--ink-3)">(${pr.houses===5?"biệt thự":pr.houses+" nhà"})</span></div>
+            <div class="line-d">Thuê tụt ${money(rentOf(i,7))} → ${money(Math.round((pr.houses-1>0?c.r[pr.houses-1]:c.r[0]*2)*MARKETS[S.market].rent))}</div></div>
+            <div class="line-v">${money(Math.round(houseCost(i)*.5))}</div>
+            <button class="mini" data-dh="${i}">Bán</button></div>`;
+        });
+        html+=`</div></div>`;
+      }
+
+      // 5. HOÃN
+      if(canDefer){
+        const total=Math.round(amount*Math.pow(1+prt,CFG.deferRounds));
+        html+=`<div class="opt"><div class="opt-h">
+          <span class="opt-t">5 &middot; Hoãn ${CFG.deferRounds} vòng</span>
+          <span class="opt-note">Lãi ${pct(prt)}/vòng trả cho ${cname}</span></div>
+          <div class="opt-b"><div class="line"><div class="line-m">
+            <div class="line-n">Giữ nguyên tài sản, đổi lấy ${CFG.deferRounds} vòng</div>
+            <div class="line-d">Đúng hạn phải trả tối đa <b class="num">${money(total)}</b>. Nếu bạn phá sản trước đó, ${cname} bị trả sau ngân hàng.</div></div>
+            <div class="line-v"></div><button class="mini go" id="bDefer">Hoãn</button></div></div></div>`;
+      }
+
+      html+=`</div><div class="m-f">
+        <button class="btn" id="bPay" ${p.cash>=amount?"":"disabled"}>Trả ${money(amount)}</button>
+        <button class="btn sec" id="bGiveUp">Tuyên bố phá sản</button>
+        <div class="hint">Mọi lựa chọn đều có giá. Chọn cái rẻ nhất cho nước đi dài.</div>
+      </div>`;
+
+      openModal(html,()=>{
+        const lr=document.getElementById("loanR");
+        if(lr){
+          const upd=()=>{
+            const v=+lr.value;
+            document.getElementById("loanV").textContent=money(v);
+            document.getElementById("loanD").innerHTML=
+              `Lãi ${money(Math.round(v*rt))}/vòng &middot; tối thiểu ${money(Math.round(v*(rt+CFG.principalMin)))}/vòng &middot; hạng sau vay <b>${(()=>{const l=simLev(v);return TIERS.find(t=>l<t.max).let;})()}</b>`;
+          };
+          lr.oninput=upd;
+          document.getElementById("bLoan").onclick=()=>{doBorrow(p,+lr.value);renderAll();draw();};
+        }
+        document.querySelectorAll("[data-sell]").forEach(b=>b.onclick=()=>{doSell(p,+b.dataset.sell,true);renderAll();draw();});
+        document.querySelectorAll("[data-mort]").forEach(b=>b.onclick=()=>{doMortgage(p,+b.dataset.mort);renderAll();draw();});
+        document.querySelectorAll("[data-dh]").forEach(b=>b.onclick=()=>{doSellHouse(p,+b.dataset.dh);renderAll();draw();});
+        const df=document.getElementById("bDefer");
+        if(df) df.onclick=()=>{closeModal();res("defer");};
+        document.getElementById("bPay").onclick=()=>{closeModal();res("paid");};
+        document.getElementById("bGiveUp").onclick=()=>{closeModal();res("bankrupt");};
+      });
+    };
+    draw();
+  });
+}
+
+/* ============================ BOT ============================ */
+function botWantsBuy(p,i){
+  const c=BOARD[i];
+  const a=c.t==="p"?groupPos(c.g):[];
+  const mine=a.filter(j=>S.props[j].own===p.id).length;
+  const completes=a.length&&mine===a.length-1;
+  // đất trống là nguồn sinh lời duy nhất -> giữ dự phòng mỏng, càng gần đủ bộ càng mạnh tay
+  const reserve=completes?40:(mine>0?70:(c.t==="rail"?90:110));
+  if(p.cash-c.p>=reserve) return true;
+  // thiếu thì vay — đòn bẩy là công cụ mở rộng, không phải phao cứu sinh
+  const short=c.p-p.cash+reserve;
+  if(short<=headroom(p)){
+    const d=debtTotal(p)+short, as=assets(p)+short;
+    const cap=completes?.62:(mine>0?.55:.45);
+    if(as>0&&d/as<cap){ doBorrow(p,short); return true; }
+  }
+  return false;
+}
+function botRaise(p,amount,canDefer,o){
+  let guard=0;
+  while(p.cash<amount && guard++<40){
+    const short=amount-p.cash;
+    const lev=leverage(p);
+    // hoãn nếu rẻ: nợ người chơi và đòn bẩy đã cao
+    if(canDefer && lev>.5 && amount>120) return "defer";
+    // 1. vay nếu đòn bẩy sau vẫn chịu được
+    const hr=headroom(p);
+    if(hr>0){
+      const take=Math.min(hr,short);
+      const d=debtTotal(p)+take, as=assets(p)+take;
+      if(as>0 && d/as<.62){ doBorrow(p,take); continue; }
+    }
+    // 2. bán nhà ở bộ rẻ nhất
+    const housed=owned(p).filter(i=>canSellHouse(p,i)).sort((a,b)=>houseCost(a)-houseCost(b));
+    // 3. bán đất không thuộc bộ hoàn chỉnh
+    const spare=owned(p).filter(i=>S.props[i].houses===0&&!S.props[i].mortg)
+      .filter(i=>BOARD[i].t!=="p"||!hasSet(p,BOARD[i].g))
+      .sort((a,b)=>BOARD[a].p-BOARD[b].p);
+    if(spare.length){ doSell(p,spare[spare.length-1],true); continue; }
+    // 4. thế chấp ô lẻ
+    const mortg=owned(p).filter(i=>!S.props[i].mortg&&S.props[i].houses===0)
+      .sort((a,b)=>BOARD[a].p-BOARD[b].p);
+    if(mortg.length){ doMortgage(p,mortg[0]); continue; }
+    if(housed.length){ doSellHouse(p,housed[0]); continue; }
+    if(canDefer) return "defer";
+    return "bankrupt";
+  }
+  return p.cash>=amount?"paid":(canDefer?"defer":"bankrupt");
+}
+function botBuild(p){
+  const i=S.buildAt;
+  if(i<0||!canBuild(p,i)) return;
+  const cost=houseCost(i);
+  if(p.cash-cost<120){
+    // công trình là bội số tiền thuê -> đáng vay để xây, miễn đòn bẩy còn chịu được
+    const short=cost-p.cash+120;
+    const d=debtTotal(p)+short, as=assets(p)+short;
+    if(short<=headroom(p) && as>0 && d/as<.55) doBorrow(p,short); else return;
+  }
+  p.cash-=cost; S.props[i].houses++; S.buildAt=-1;
+  say(who(p)+" xây ở "+BOARD[i].n+" "+dr(cost)+" → thuê "+money(rentOf(i,7))+".");
+}
+function botPayDown(p){
+  // chỉ trả bớt khi đã dư dả thật — giữ đòn bẩy làm việc
+  if(p.bank>0 && p.cash>520){
+    const pay=Math.min(p.bank,p.cash-400);
+    if(pay>40){p.cash-=pay;p.bank-=pay;
+      say(who(p)+" trả bớt nợ trước hạn "+dr(pay)+" — giảm chi phí lãi.");}
+  }
+  // giải chấp nếu dư tiền và việc đó mở lại độc quyền
+  for(const i of owned(p)){
+    if(!S.props[i].mortg) continue;
+    const c=BOARD[i], cost=Math.round(c.p*CFG.redeem);
+    if(p.cash-cost>700){p.cash-=cost;S.props[i].mortg=false;
+      say(who(p)+" giải chấp "+c.n+" "+dr(cost)+".");}
+  }
+}
+
+/* ============================ VÒNG CHƠI ============================ */
+async function takeTurn(){
+  const p=P();
+  if(p.dead){ nextTurn(); return; }
+  S.buildAt=-1;          // giay phep xay chi co gia tri trong luot vua dung vao
+  S.busy=true; renderAll();
+
+  // trong tù
+  if(p.inJail){
+    const r=rollDice(); S.lastRoll=r.d; drawDice();
+    p.jail++;
+    if(r.again){
+      p.inJail=false;
+      say(who(p)+" tung "+r.label+" — "+againName()+" nên <strong>ra tù</strong>.");
+      await step(p,r.sum);
+    } else if(p.outCards>0){
+      p.outCards--; p.inJail=false;
+      say(who(p)+" dùng <strong>thẻ ra tù</strong>.");
+      await step(p,r.sum);
+    } else if(p.jail>=3){
+      say(who(p)+" hết 3 lượt — buộc nộp "+money(CFG.jailFee)+".");
+      if(await demand(p,CFG.jailFee,{reason:"tiền bảo lãnh"})!=="bankrupt"){
+        p.inJail=false; await step(p,r.sum);
+      }
+    } else {
+      say(who(p)+" ở tù lượt "+p.jail+"/3 (tung "+r.label+", không "+againName()+").");
+    }
+  } else {
+    let chain=0;
+    while(true){
+      const r=rollDice(); S.lastRoll=r.d; drawDice();
+      say(who(p)+" tung "+r.label+(r.again?" — "+r.why:"")+".",r.again);
+      if(r.again){
+        chain++;
+        if(chain===3){
+          say(who(p)+" "+againName()+" <strong>3 lần liên tiếp</strong> — luật phạt: vào tù ngay, không được đi.");
+          jail(p); break;
+        }
+      }
+      // từng lần dừng đều tính tiền thuê / hiệu ứng ô riêng, không chỉ ô cuối
+      await step(p,r.sum);
+      if(p.dead||S.phase==="over") break;
+      if(!r.again||p.inJail) break;
+      say(who(p)+" "+againName()+" nên <strong>được tung lại</strong> (lần "+chain+
+          "/3 — đủ 3 lần thì vào tù). Mỗi lần dừng tính tiền riêng.",1);
+    }
+  }
+  if(p.bot&&!p.dead){ botBuild(p); botPayDown(p); }
+  S.busy=false;
+  if(S.phase==="over"){ renderAll(); return; }
+  if(p.bot){ nextTurn(); } else { S.phase="acted"; renderAll(); pushLater(); }
+}
+function rnd(){return 1+(Math.random()*6|0);}
+/** tổng của lần tung gần nhất, không phụ thuộc số cục */
+const lastSum=()=>S.lastRoll.reduce((a,v)=>a+(v||0),0);
+/** điều kiện được tung tiếp: 2 cục = ra đôi; 1 cục = ra 1 hoặc 6 */
+const againName=()=>S.dice===1?"ra 1 hoặc 6":"ra đôi";
+function rollDice(){
+  if(S.dice===1){
+    const a=rnd();
+    return {d:[a], sum:a, again:(a===1||a===6),
+            label:"<strong>"+a+"</strong>",
+            why:'<strong class="cr">RA '+a+'</strong> (mặt 1 hoặc 6 được tung tiếp)'};
+  }
+  const a=rnd(), b=rnd();
+  return {d:[a,b], sum:a+b, again:(a===b),
+          label:"<strong>"+a+" + "+b+" = "+(a+b)+"</strong>",
+          why:'<strong class="cr">RA ĐÔI</strong> (hai mặt giống nhau)'};
+}
+function nextTurn(){
+  if(S.phase==="over") return;
+  S.turnNo++;
+  pushLater();
+  let guard=0;
+  do{
+    S.cur=(S.cur+1)%S.players.length;
+    if(S.cur===0){ S.round++; rollMarket(); }
+  } while(S.players[S.cur].dead && guard++<10);
+  S.phase="roll"; renderAll();
+  if(P().bot) setTimeout(()=>takeTurn(),520);
+}
+function rollMarket(){
+  const r=Math.random();
+  const m=r<.25?"growth":r<.72?"normal":"recession";
+  if(m!==S.market){
+    S.market=m;
+    const d=MARKETS[m];
+    say('<strong>THỊ TRƯỜNG: '+d.vn.toUpperCase()+'</strong> — tiền thuê ×'+d.rent+
+        ", lãi suất "+(d.rate>=0?"+":"−")+pct(Math.abs(d.rate))+".",1);
+  } else say("Vòng "+S.round+" — thị trường giữ nguyên ("+MARKETS[m].vn+").");
+}
+
+/** nhắc người chơi bấm vào chồng thẻ trên bàn, rồi chờ họ bấm */
+async function promptDraw(isCh){
+  const bar=$("cardbar"), name=isCh?"Cơ Hội":"Khí Vận";
+  $("cbDeck").textContent=name;
+  $("cbDeck").style.setProperty("--band","var("+(isCh?"--g-lblue":"--g-orange")+")");
+  $("cbText").textContent="Bấm vào chồng thẻ "+name+" trên bàn cờ để rút";
+  $("cbOk").hidden=true;
+  bar.hidden=false;
+  await B3.armDeck(isCh);
+  bar.hidden=true; $("cbOk").hidden=false;
+}
+
+/** giữ lá thẻ 3D trước mặt đến khi người chơi bấm Xong */
+function waitCard(isCh,card){
+  return new Promise(res=>{
+    const bar=$("cardbar");
+    $("cbDeck").textContent=isCh?"Cơ Hội":"Khí Vận";
+    $("cbDeck").style.setProperty("--band","var("+(isCh?"--g-lblue":"--g-orange")+")");
+    $("cbText").textContent=card.m;
+    bar.hidden=false;
+    $("cbOk").focus();
+    const done=()=>{ bar.hidden=true; $("cbOk").onclick=null; res(); };
+    $("cbOk").onclick=done;
+  });
+}
+
+/* ============================ MODAL QUẢN LÝ ============================ */
+function openManage(){
+  const p=ME();
+  const draw=()=>{
+    const list=owned(p).sort((a,b)=>a-b);
+    const rt=bankRate(p),hr=headroom(p);
+    let html=`<div class="m-h"><div class="m-eyebrow">Chủ động — giá tốt hơn lúc bị siết</div>
+      <h2 class="m-t">Quản lý tài sản</h2></div><div class="m-b">
+      <div class="need">
+        <div><div class="need-k">Tiền mặt</div><div class="need-v">${money(p.cash)}</div></div>
+        <div><div class="need-k">Dư nợ</div><div class="need-v ${p.bank>0?"neg":""}">${money(p.bank)}</div></div>
+        <div><div class="need-k">Hạn mức còn</div><div class="need-v">${money(hr)}</div></div>
+        <div><div class="need-k">Hạng / lãi</div><div class="need-v">${rating(p).let} &middot; ${pct(rt)}</div></div>
+      </div>`;
+
+    html+=`<div class="opt"><div class="opt-h"><span class="opt-t">Vay / trả nợ</span>
+      <span class="opt-note">Vay lúc hạng tốt thì rẻ — lãi tính theo hạng hiện tại</span></div><div class="opt-b">`;
+    if(hr>0) html+=`<div class="slide"><input type="range" id="mLoanR" min="0" max="${hr}" step="10" value="${Math.min(200,hr)}">
+      <span class="num" id="mLoanV" style="font-weight:600;min-width:5.5em;text-align:right">${money(Math.min(200,hr))}</span>
+      <button class="mini go" id="mLoan">Vay</button></div>`;
+    else html+=`<div class="empty">Hết hạn mức tín dụng.</div>`;
+    if(p.bank>0){
+      const pay=Math.min(p.bank,p.cash);
+      html+=`<div class="line"><div class="line-m"><div class="line-n">Trả nợ trước hạn</div>
+        <div class="line-d">Không phí trả trước. Giảm dư nợ → hạ đòn bẩy → lên hạng → lãi rẻ hơn.</div></div>
+        <div class="line-v">${money(pay)}</div><button class="mini" id="mRepay" ${pay>0?"":"disabled"}>Trả</button></div>`;
+    }
+    html+=`</div></div>`;
+
+    html+=`<div class="opt"><div class="opt-h"><span class="opt-t">Đất đang giữ</span>
+      <span class="opt-note">${S.buildAt>=0
+        ?"Lượt này được xây 1 công trình ở <b>"+BOARD[S.buildAt].n+"</b>"
+        :"Chưa xây được — phải dừng vào đúng ô của mình mới xây"}</span></div><div class="opt-b">`;
+    if(!list.length) html+=`<div class="empty">Chưa sở hữu ô nào.</div>`;
+    list.forEach(i=>{
+      const c=BOARD[i],pr=S.props[i];
+      const cb=canBuild(p,i), cost=c.t==="p"?houseCost(i):0;
+      const tags=[];
+      if(c.t==="p"){
+        const a=groupPos(c.g), mine=a.filter(j=>S.props[j].own===p.id).length;
+        tags.push("bộ "+G[c.g].vn+" <b>"+mine+"/"+a.length+"</b>"+(hasSet(p,c.g)?" đủ bộ":""));
+      }
+      if(pr.mortg) tags.push("<span class='warn'>đã thế chấp</span>");
+      if(pr.houses) tags.push(pr.houses===5?"biệt thự":pr.houses+" nhà");
+      tags.push("thuê "+money(rentOf(i,7)));
+      if(c.t==="p"&&!cb){
+        const why=buildBlock(p,i);
+        if(why) tags.push("<span class='warn'>chưa xây: "+why+"</span>");
+      }
+      html+=`<div class="line"><div class="line-m"><div class="line-n">${c.n}
+        <span class="num" style="color:var(--ink-3)">${money(c.p)}</span></div>
+        <div class="line-d">${tags.join(" &middot; ")}</div></div>
+        <div class="line-v" style="display:flex;gap:5px">
+        ${cb?`<button class="mini go" data-b="${i}" ${p.cash>=cost?"":"disabled"}>Xây ${money(cost)}</button>`:""}
+        ${canSellHouse(p,i)?`<button class="mini" data-dh="${i}">Bán nhà</button>`:""}
+        ${!pr.mortg&&!pr.houses?`<button class="mini" data-m="${i}">Thế chấp ${money(Math.round(c.p*.5))}</button>`:""}
+        ${pr.mortg&&p.cash>=Math.round(c.p*CFG.redeem)?`<button class="mini" data-rd="${i}">Giải chấp ${money(Math.round(c.p*CFG.redeem))}</button>`:""}
+        ${!pr.houses?`<button class="mini" data-s="${i}">Bán ${money(Math.round(c.p*(pr.mortg?0:CFG.sellVol)))}</button>`:""}
+        </div></div>`;
+    });
+    html+=`</div></div></div><div class="m-f"><button class="btn" id="mClose">Xong</button>
+      <div class="hint">Nhìn trước 2–3 nước: bán sớm được 70%, để nước đến chân chỉ còn 55%.</div></div>`;
+
+    openModal(html,()=>{
+      const lr=document.getElementById("mLoanR");
+      if(lr){
+        lr.oninput=()=>document.getElementById("mLoanV").textContent=money(+lr.value);
+        document.getElementById("mLoan").onclick=()=>{doBorrow(p,+lr.value);renderAll();draw();};
+      }
+      const rp=document.getElementById("mRepay");
+      if(rp) rp.onclick=()=>{const pay=Math.min(p.bank,p.cash);p.cash-=pay;p.bank-=pay;
+        say(who(p)+" trả nợ trước hạn "+dr(pay)+" — hạng mới "+rating(p).let+".");renderAll();draw();};
+      document.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{
+        const i=+b.dataset.b,c=houseCost(i);p.cash-=c;S.props[i].houses++;
+        S.buildAt=-1;   // 1 công trình mỗi lần dừng vào
+        say(who(p)+" xây ở "+BOARD[i].n+" "+dr(c)+" → thuê "+money(rentOf(i,7))+".");renderAll();draw();});
+      document.querySelectorAll("[data-dh]").forEach(b=>b.onclick=()=>{doSellHouse(p,+b.dataset.dh);renderAll();draw();});
+      document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{doMortgage(p,+b.dataset.m);renderAll();draw();});
+      document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{doSell(p,+b.dataset.s,false);renderAll();draw();});
+      document.querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>{
+        const i=+b.dataset.rd,c=Math.round(BOARD[i].p*CFG.redeem);p.cash-=c;S.props[i].mortg=false;
+        say(who(p)+" giải chấp "+BOARD[i].n+" "+dr(c)+".");renderAll();draw();});
+      document.getElementById("mClose").onclick=()=>{closeModal();renderAll();};
+    });
+  };
+  draw();
+}
+
+/* ============================ RENDER ============================ */
+const $=id=>document.getElementById(id);
+/* ====================== BÀN CỜ 3D ======================
+   Tầng hiển thị. Không chạm vào logic game: đọc S, vẽ ra WebGL. */
+const T3={corner:2.6,edge:1.8,depth:2.6};
+const LINE_W=.042;        // bề rộng viền đen mỗi bên ô (hai ô cạnh nhau = .084)
+const SIDE=2*T3.corner+9*T3.edge, HS=SIDE/2;
+function tilePose(i){
+  const c=(i%10===0), w=c?T3.corner:T3.edge, d=T3.depth;
+  let x,z,rotY;
+  if(i===0)      {x= HS-T3.corner/2; z= HS-d/2;                   rotY=0;}
+  else if(i<10)  {x= HS-T3.corner-(i-.5)*T3.edge; z= HS-d/2;      rotY=0;}
+  else if(i===10){x=-(HS-T3.corner/2); z= HS-d/2;                 rotY=-Math.PI/2;}
+  else if(i<20)  {x=-(HS-d/2); z= HS-T3.corner-(i-10-.5)*T3.edge; rotY=-Math.PI/2;}
+  else if(i===20){x=-(HS-d/2); z=-(HS-T3.corner/2);               rotY=Math.PI;}
+  else if(i<30)  {x=-HS+T3.corner+(i-20-.5)*T3.edge; z=-(HS-d/2); rotY=Math.PI;}
+  else if(i===30){x= HS-d/2; z=-(HS-T3.corner/2);                 rotY=Math.PI/2;}
+  else           {x= HS-d/2; z=-HS+T3.corner+(i-30-.5)*T3.edge;   rotY=Math.PI/2;}
+  return {x,z,w,d,rotY,corner:c};
+}
+
+const B3=(()=>{
+  let ok=false, rn, sc, cam, ray, lightD, hemi, base, rim, centreMesh, centreTex;
+  const tiles=[], pawns={};
+  const cv={r:33,th:0,ph:.95}, HOME={r:33,th:0,ph:.95};
+  let hover=-1, tipEl, stage, TH={}, centreKey="";
+  let flyCard=null, cardHeld=false;
+  let armed=null;        // {k, res} — đang chờ người chơi bấm vào chồng thẻ
+  const RM=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const tok=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim()||"#888";
+
+  function readTheme(){
+    // panel/ink/rule ở đây là màu BÀN CỜ (--b-*), không phải màu giao diện.
+    // Giữ nguyên tên để phần vẽ texture bên dưới không phải sửa.
+    TH={panel:tok("--b-tile"),panel2:tok("--b-tile2"),sunk:tok("--b-felt"),
+        rim:tok("--b-rim"),centre:tok("--b-centre"),
+        ink:tok("--b-ink"),ink2:tok("--b-ink2"),ink3:tok("--b-ink3"),
+        rule:tok("--b-edge"),rule2:tok("--b-edge"),line:tok("--b-line"),
+        brand:tok("--brand"),debit:tok("--debit"),r1:tok("--r1"),
+        g:{},p:[]};
+    for(const k in G) TH.g[k]=tok("--g-"+k);
+    TH.p=Array.from({length:8},(_,i)=>tok("--p"+(i+1)));
+    // độ sáng đèn vẫn theo theme GIAO DIỆN để bàn cờ không chói trong chế độ tối
+    const probe=document.createElement("canvas").getContext("2d");
+    probe.fillStyle=tok("--panel"); probe.fillRect(0,0,1,1);
+    const d=probe.getImageData(0,0,1,1).data;
+    TH.dark=(d[0]*.299+d[1]*.587+d[2]*.114)<128;
+  }
+
+  /* ---------- vẽ mặt ô thành texture ---------- */
+  function tileCanvas(i){
+    const c=BOARD[i], pr=S.props[i], ps=tilePose(i);
+    const PX=100, SS=2;
+    const W=Math.round((ps.w-LINE_W*2)*PX), H=Math.round((ps.d-LINE_W*2)*PX);
+    const el=document.createElement("canvas");
+    el.width=W*SS; el.height=H*SS;
+    const g=el.getContext("2d"); g.scale(SS,SS);
+    g.fillStyle=ps.corner?TH.panel2:TH.panel; g.fillRect(0,0,W,H);
+
+    // dải màu bộ nằm ở cạnh TRONG (đỉnh ảnh) — chữ đọc được khi nhìn từ ngoài vào
+    let top=0;
+    if(c.t==="p"){
+      const bh=Math.round(H*.17);
+      g.fillStyle=TH.g[c.g]; g.fillRect(0,0,W,bh);
+      g.fillStyle=TH.line; g.fillRect(0,bh,W,2.5); top=bh+2.5;
+    }
+    const own=pr.own!==null?S.players[pr.own]:null;
+    // đường ranh giới đậm: hai ô cạnh nhau cộng lại thành một vạch rõ.
+    // strokeRect vẽ giữa đường nên phải lùi vào lw/2, không thì bị cắt mất nửa.
+    const lw=2;
+    g.strokeStyle=TH.line; g.lineWidth=lw;
+    g.strokeRect(lw/2,lw/2,W-lw,H-lw);
+    if(own){ g.strokeStyle=TH.p[pr.own]; g.lineWidth=5;
+      g.strokeRect(lw+3,Math.max(top,lw)+3,W-lw*2-6,H-Math.max(top,lw)-lw-6); }
+
+    g.textAlign="center";
+    const pad=9, cx=W/2;
+    if(ps.corner){
+      g.fillStyle=TH.ink3;
+      g.font="600 "+Math.round(W*.25)+'px "Archivo",system-ui,sans-serif';
+      g.fillText(c.ic||"",cx,H*.44);
+      g.fillStyle=TH.ink2;
+      g.font="700 "+Math.round(W*.095)+'px "Archivo",system-ui,sans-serif';
+      wrap(g,c.n.toUpperCase(),cx,H*.63,W-pad*2,Math.round(W*.115));
+    } else {
+      const fs=Math.round(W*.125);
+      g.fillStyle=TH.ink;
+      g.font="600 "+fs+'px "Archivo",system-ui,sans-serif';
+      const ly=wrap(g,c.n,cx,top+fs+9,W-pad*2,fs*1.12);
+      if(c.ic&&c.t!=="p"){
+        g.fillStyle=TH.ink3;
+        g.font="400 "+Math.round(W*.2)+'px "Archivo",system-ui,sans-serif';
+        g.fillText(c.ic,cx,ly+Math.round(W*.2));
+      }
+      g.fillStyle=own?TH.p[pr.own]:TH.ink3;
+      g.font="500 "+Math.round(W*.115)+'px "IBM Plex Mono",monospace';
+      g.fillText(c.p?money(c.p):(c.amt?"−"+c.amt+"$":""),cx,H-11);
+    }
+    if(pr.mortg) stamp(g,W,H,"THẾ CHẤP",TH.debit);
+    else if(pr.frozen>S.turnNo) stamp(g,W,H,"ĐÓNG BĂNG",TH.ink3);
+    return el;
+  }
+  function wrap(g,txt,x,y,maxW,lh){
+    const ws=String(txt).split(" ");
+    let line="", yy=y;
+    for(const w of ws){
+      const t=line?line+" "+w:w;
+      if(g.measureText(t).width>maxW&&line){ g.fillText(line,x,yy); yy+=lh; line=w; }
+      else line=t;
+    }
+    if(line){ g.fillText(line,x,yy); yy+=lh; }
+    return yy;
+  }
+  function stamp(g,W,H,txt,col){
+    g.save(); g.globalAlpha=.15; g.strokeStyle=col; g.lineWidth=5;
+    for(let k=-H;k<W+H;k+=13){ g.beginPath(); g.moveTo(k,0); g.lineTo(k+H,H); g.stroke(); }
+    g.restore();
+    g.save(); g.translate(W/2,H*.56); g.rotate(-.34);
+    g.globalAlpha=.9; g.fillStyle=col; g.textAlign="center";
+    g.font="700 "+Math.round(W*.1)+'px "Archivo",system-ui,sans-serif';
+    g.fillText(txt,0,0); g.restore();
+  }
+  function centreCanvas(){
+    const W=900,H=900,el=document.createElement("canvas");
+    el.width=W; el.height=H;
+    const g=el.getContext("2d");
+    g.fillStyle=TH.centre; g.fillRect(0,0,W,H);
+    g.strokeStyle=TH.line; g.lineWidth=6; g.strokeRect(3,3,W-6,H-6);
+    g.save(); g.translate(W/2,H/2); g.rotate(-Math.PI/4);
+    g.textAlign="center";
+    g.fillStyle=TH.ink3;
+    g.font='700 30px "Archivo",system-ui,sans-serif';
+    g.fillText("SÀN TÍN DỤNG",0,-98);
+    g.fillStyle=TH.ink;
+    g.font='700 90px "Bodoni Moda",Georgia,serif';
+    g.fillText("Tỷ Phú Đòn Bẩy",0,-16);
+    const m=MARKETS[S.market];
+    g.fillStyle=S.market==="recession"?TH.debit:(S.market==="growth"?TH.r1:TH.ink2);
+    g.font='600 37px "IBM Plex Mono",monospace';
+    g.fillText(m.vn.toUpperCase()+"  ·  THUÊ ×"+m.rent.toFixed(2),0,46);
+    g.fillStyle=TH.ink3;
+    g.font='500 28px "IBM Plex Mono",monospace';
+    g.fillText("VÒNG "+S.round,0,98);
+    g.restore();
+    return el;
+  }
+
+  /* ---------- quân cờ ---------- */
+  /** 8 thân quân khác nhau — hình dáng là thứ nhận dạng chính */
+  function pawnBody(i,mat){
+    const G3=THREE;
+    switch(i){
+      case 0: { const m=new G3.Mesh(new G3.CylinderGeometry(.2,.24,.52,22),mat);
+                m.position.y=.38; return [m]; }
+      case 1: { const m=new G3.Mesh(new G3.ConeGeometry(.26,.6,22),mat);
+                m.position.y=.42; return [m]; }
+      case 2: { const m=new G3.Mesh(new G3.SphereGeometry(.26,22,16),mat);
+                m.position.y=.4; return [m]; }
+      case 3: { const m=new G3.Mesh(new G3.BoxGeometry(.4,.4,.4),mat);
+                m.position.y=.33; m.rotation.y=Math.PI/4; return [m]; }
+      case 4: { const m=new G3.Mesh(new G3.ConeGeometry(.33,.56,4),mat);
+                m.position.y=.4; m.rotation.y=Math.PI/4; return [m]; }
+      case 5: { const m=new G3.Mesh(new G3.OctahedronGeometry(.32),mat);
+                m.position.y=.44; return [m]; }
+      case 6: { const m=new G3.Mesh(new G3.TorusGeometry(.22,.085,14,26),mat);
+                m.position.y=.4; return [m]; }
+      default:{ const m=new G3.Mesh(new G3.DodecahedronGeometry(.28),mat);
+                m.position.y=.42; return [m]; }
+    }
+  }
+  /** nhãn tên nổi trên đầu quân — Sprite nên luôn hướng về người xem */
+  function makeNameTag(name,col){
+    const fs=46, pad=13, c=document.createElement("canvas");
+    const probe=c.getContext("2d");
+    probe.font='700 '+fs+'px "Archivo",system-ui,sans-serif';
+    const tw=Math.ceil(probe.measureText(name).width);
+    c.width=tw+pad*2+30; c.height=fs+pad*2;
+    const g=c.getContext("2d"), r=11, W=c.width, H=c.height;
+    g.beginPath();
+    g.moveTo(r+2,2); g.lineTo(W-r-2,2); g.quadraticCurveTo(W-2,2,W-2,r+2);
+    g.lineTo(W-2,H-r-2); g.quadraticCurveTo(W-2,H-2,W-r-2,H-2);
+    g.lineTo(r+2,H-2); g.quadraticCurveTo(2,H-2,2,H-r-2);
+    g.lineTo(2,r+2); g.quadraticCurveTo(2,2,r+2,2); g.closePath();
+    g.fillStyle=TH.panel; g.fill();
+    g.strokeStyle=col; g.lineWidth=5; g.stroke();
+    g.fillStyle=col; g.beginPath(); g.arc(pad+9,H/2,8,0,6.2832); g.fill();
+    g.fillStyle=TH.ink; g.textBaseline="middle";
+    g.font='700 '+fs+'px "Archivo",system-ui,sans-serif';
+    g.fillText(name,pad+25,H/2+1);
+    const t=new THREE.CanvasTexture(c); t.anisotropy=4;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));
+    sp.renderOrder=9;
+    const h=.40;
+    sp.scale.set(h*W/H,h,1);
+    return sp;
+  }
+  function makePawn(p){
+    const gp=new THREE.Group();
+    const col=TH.p[p.id];
+    const mat=new THREE.MeshLambertMaterial({color:new THREE.Color(col)});
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(.3,.36,.11,24),mat);
+    base.position.y=.055; gp.add(base);
+    for(const m of pawnBody(p.shape,mat)) gp.add(m);
+    gp.traverse(o=>{ if(o.isMesh) o.castShadow=true; });
+    const tag=makeNameTag(p.name,col);
+    tag.position.y=1.12; gp.add(tag);
+    gp.scale.setScalar(pawnScale(S.players.length));
+    return gp;
+  }
+  /**
+   * Cỡ quân và chỗ đứng theo số người: 8 quân phải cùng vừa một ô rộng 1.8.
+   * <=3 người xếp 1 hàng, 4–8 người xếp 2 hàng.
+   */
+  function gridOf(k){
+    const cols=k<=3?k:Math.ceil(k/2), rows=k<=3?1:2;
+    return {cols,rows};
+  }
+  function pawnScale(n){
+    const {cols,rows}=gridOf(n);
+    const dx=1.58/cols, dz=(rows===1?.9:.85)/rows;
+    return Math.max(.42,Math.min(1,Math.min(dx,dz)/.78));
+  }
+  /** chỗ đứng thứ `slot` khi có `k` quân cùng ô, trong hệ cục bộ của ô */
+  function pawnSlot(k,slot){
+    const {cols,rows}=gridOf(k);
+    const r=Math.floor(slot/cols), c=slot%cols;
+    const x=-.79+1.58*(c+.5)/cols;
+    const z=rows===1?.52:(.15+.85*(r+.5)/rows);
+    return [x,z];
+  }
+  function pawnSpot(pos,slot,k){
+    const ps=tilePose(pos);
+    const off=pawnSlot(k||1,slot||0);
+    const ca=Math.cos(ps.rotY), sa=Math.sin(ps.rotY);
+    return {x:ps.x+off[0]*ca+off[1]*sa, z:ps.z-off[0]*sa+off[1]*ca};
+  }
+  /* ---------- công trình: thân hộp + mái chóp, không phải khối vuông trơn ----------
+     ConeGeometry với 4 cạnh = chóp vuông. Xoay 45° để mặt mái khớp mặt thân.
+     Mái biệt thự bọc trong Group rồi mới scale.x — scale của chính mesh áp
+     TRƯỚC phép xoay nên sẽ ra hình thoi, bọc group thì mới ra mái hông. */
+  const HC={wall:"#EFE9DE",roofH:"#2E7D55",roofV:"#A3321F",chim:"#8A7566"};
+  const lam=c=>new THREE.MeshLambertMaterial({color:new THREE.Color(c)});
+  function makeHouse(){
+    const g=new THREE.Group();
+    const w=new THREE.Mesh(new THREE.BoxGeometry(.34,.24,.34),lam(HC.wall));
+    w.position.y=.12; g.add(w);
+    const r=new THREE.Mesh(new THREE.ConeGeometry(.265,.2,4),lam(HC.roofH));
+    r.position.y=.34; r.rotation.y=Math.PI/4; g.add(r);
+    g.traverse(o=>{ if(o.isMesh) o.castShadow=true; });
+    return g;
+  }
+  function makeVilla(){
+    const g=new THREE.Group();
+    const w=new THREE.Mesh(new THREE.BoxGeometry(.95,.3,.44),lam(HC.wall));
+    w.position.y=.15; g.add(w);
+    const rg=new THREE.Group();
+    const r=new THREE.Mesh(new THREE.ConeGeometry(.34,.26,4),lam(HC.roofV));
+    r.rotation.y=Math.PI/4; rg.add(r);
+    rg.scale.x=2.1; rg.position.y=.43; g.add(rg);
+    const ch=new THREE.Mesh(new THREE.BoxGeometry(.08,.17,.08),lam(HC.chim));
+    ch.position.set(-.3,.49,0); g.add(ch);
+    g.traverse(o=>{ if(o.isMesh) o.castShadow=true; });
+    return g;
+  }
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  /** dọn mesh: material có thể là MẢNG (lá thẻ dùng 6 mặt khác nhau) */
+  function disposeTree(o){
+    const seen=new Set();
+    o.traverse(x=>{
+      if(!x.isMesh) return;
+      x.geometry.dispose();
+      const ms=Array.isArray(x.material)?x.material:[x.material];
+      for(const m of ms){
+        if(!m||seen.has(m)) continue;
+        seen.add(m);
+        if(m.map) m.map.dispose();
+        m.dispose();
+      }
+    });
+  }
+
+  /**
+   * Co quan va cho dung theo so nguoi: 8 quan phai cung vua mot o rong 1.8.
+   * <=3 nguoi xep 1 hang, 4-8 nguoi xep 2 hang.
+   */
+  function gridOf(k){
+    const cols=k<=3?k:Math.ceil(k/2), rows=k<=3?1:2;
+    return {cols,rows};
+  }
+  function pawnScale(n){
+    const {cols,rows}=gridOf(n);
+    const dx=1.58/cols, dz=(rows===1?.9:.85)/rows;
+    return Math.max(.42,Math.min(1,Math.min(dx,dz)/.78));
+  }
+  /** cho dung thu `slot` khi co `k` quan cung o, trong he cuc bo cua o */
+  function pawnSlot(k,slot){
+    const {cols,rows}=gridOf(k);
+    const r=Math.floor(slot/cols), c=slot%cols;
+    const x=-.79+1.58*(c+.5)/cols;
+    const z=rows===1?.52:(.15+.85*(r+.5)/rows);
+    return [x,z];
+  }
+  function pawnSpot(pos,slot,k){
+    const ps=tilePose(pos);
+    const off=pawnSlot(k||1,slot||0);
+    const ca=Math.cos(ps.rotY), sa=Math.sin(ps.rotY);
+    return {x:ps.x+off[0]*ca+off[1]*sa, z:ps.z-off[0]*sa+off[1]*ca};
+  }
+
+  /* ---------- hai chồng thẻ đặt giữa bàn ---------- */
+  const DECKS={};
+  /* Chữ giữa bàn chạy theo đường chéo (1,0,-1) — canvas quay -45°, đỉnh ảnh
+     ứng với world -z. Nên hai chồng thẻ phải nằm trên đường chéo VUÔNG GÓC
+     là (1,0,1), tức hai góc (-,-) và (+,+), và xoay -45° để nằm dọc trục đó. */
+  const DECK_DEF=[
+    {k:"chance",label:"Cơ Hội", icon:"?", g:"lblue",  pos:[-4.3,-4.3]},
+    {k:"chest", label:"Khí Vận",icon:"⚑",g:"orange", pos:[ 4.3, 4.3]}
+  ];
+  /** kích thước lá thẻ — đổi ở đây là đổi cả chồng thẻ lẫn độ nét texture */
+  const CARD={w:2.90,d:1.98,t:.062};
+  function deckCanvas(d){
+    const W=540,H=Math.round(W*CARD.d/CARD.w),el=document.createElement("canvas");
+    el.width=W; el.height=H;
+    const g=el.getContext("2d"), col=TH.g[d.g];
+    g.fillStyle=TH.panel; g.fillRect(0,0,W,H);
+    g.fillStyle=col; g.fillRect(0,0,W,Math.round(H*.173));
+    g.strokeStyle=TH.rule2; g.lineWidth=5; g.strokeRect(2.5,2.5,W-5,H-5);
+    g.textAlign="center";
+    g.fillStyle=TH.panel;
+    g.font='700 33px "Archivo",system-ui,sans-serif';
+    g.fillText(d.label.toUpperCase(),W/2,H*.145);
+    g.fillStyle=col;
+    g.font='700 157px "Bodoni Moda",Georgia,serif';
+    g.fillText(d.icon,W/2,H*.70);
+    g.fillStyle=TH.ink3;
+    g.font='600 23px "IBM Plex Mono",monospace';
+    g.fillText("10 THẺ",W/2,H*.875);
+    return el;
+  }
+  /** mặt trước lá thẻ — in nội dung thẻ vừa rút */
+  function cardFaceCanvas(d,text){
+    const W=620,H=Math.round(W*CARD.d/CARD.w),el=document.createElement("canvas");
+    el.width=W; el.height=H;
+    const g=el.getContext("2d"), col=TH.g[d.g], bh=Math.round(H*.185);
+    g.fillStyle=TH.panel; g.fillRect(0,0,W,H);
+    g.fillStyle=col; g.fillRect(0,0,W,bh);
+    g.strokeStyle=TH.rule2; g.lineWidth=6; g.strokeRect(3,3,W-6,H-6);
+    g.textAlign="center";
+    g.fillStyle=TH.panel;
+    g.font='700 30px "Archivo",system-ui,sans-serif';
+    g.fillText(d.label.toUpperCase(),W/2,bh*.69);
+    g.fillStyle=TH.ink;
+    g.font='600 37px "Archivo",system-ui,sans-serif';
+    wrap(g,text||"",W/2,bh+62,W-84,46);
+    return el;
+  }
+  /**
+   * Lá thẻ bay: hộp mỏng, mặt +Y mang hình lưng thẻ (nhìn thấy khi còn nằm
+   * trên chồng), mặt -Y mang nội dung. Mesh quay +90° quanh X nên +Y của
+   * mesh trùng +Z của group — nhờ vậy group.lookAt(camera) là quay mặt về
+   * phía người xem, thêm 180° quanh Y là lật sang mặt nội dung.
+   */
+  function makeFlyCard(d,text){
+    const gp=new THREE.Group();
+    const tex=c=>{const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;};
+    const side=()=>new THREE.MeshLambertMaterial({color:new THREE.Color(TH.rule2),transparent:true});
+    const mats=[side(),side(),
+      new THREE.MeshLambertMaterial({map:tex(deckCanvas(d)),transparent:true}),
+      new THREE.MeshLambertMaterial({map:tex(cardFaceCanvas(d,text)),transparent:true}),
+      side(),side()];
+    const m=new THREE.Mesh(new THREE.BoxGeometry(CARD.w,CARD.t,CARD.d),mats);
+    m.rotation.x=Math.PI/2; m.castShadow=true;
+    gp.add(m);
+    return gp;
+  }
+  function makeDeck(d){
+    const g=new THREE.Group();
+    // 4 lá xếp lệch nhẹ cho ra dáng chồng thẻ thật
+    for(let k=0;k<4;k++){
+      const m=new THREE.Mesh(new THREE.BoxGeometry(CARD.w,CARD.t,CARD.d),
+        lam(k===3?TH.panel:TH.rule2));
+      m.position.set((k%2?.035:-.035),CARD.t/2+k*CARD.t,(k%3?.03:-.025));
+      m.rotation.y=(k-1.5)*.012;
+      m.castShadow=true; m.receiveShadow=true; g.add(m);
+    }
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(CARD.w-.07,CARD.d-.07),
+      new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(deckCanvas(d))}));
+    face.rotation.x=-Math.PI/2; face.position.y=CARD.t*4+.01; g.add(face);
+    return g;
+  }
+  function addDecks(){
+    for(const d of DECK_DEF){
+      if(DECKS[d.k]){ sc.remove(DECKS[d.k]); disposeTree(DECKS[d.k]); }
+      const g=makeDeck(d);
+      g.position.set(d.pos[0],0,d.pos[1]);
+      g.rotation.y=-Math.PI/4+Math.PI/2;   // xoay ngang 90° so với trục chéo
+      sc.add(g); DECKS[d.k]=g;
+    }
+  }
+  /**
+   * Rút thẻ: một lá tách khỏi chồng, nhấc lên, bay ra trước mặt camera và
+   * lật sang mặt nội dung, rồi ĐỨNG CHỜ trước mặt người chơi. Trong lúc chờ,
+   * thẻ tự bám theo camera nên bạn xoay bàn cờ thế nào nó vẫn hướng về bạn.
+   * Chỉ bị bỏ đi khi gọi dismissCard().
+   */
+  async function drawCard(isChance,text){
+    const d=DECK_DEF[isChance?0:1], deck=DECKS[d.k];
+    if(!ok||!deck) return;
+    const gp=makeFlyCard(d,text);
+    sc.add(gp);
+
+    // xuất phát: đúng vị trí lá trên cùng của chồng
+    gp.position.copy(deck.position); gp.position.y=CARD.t*4;
+    gp.rotation.set(0,0,0);
+    gp.rotateY(deck.rotation.y); gp.rotateX(-Math.PI/2);
+    const pStart=gp.position.clone(), qStart=gp.quaternion.clone();
+
+    // đích: 8 đơn vị trước mặt camera, mặt nội dung hướng về người xem
+    const dir=new THREE.Vector3(0,0,0).sub(cam.position).normalize();
+    const pEnd=cam.position.clone().add(dir.multiplyScalar(8));
+    const aim=new THREE.Object3D();
+    // rotateX chứ không phải rotateY: cả hai đều lật sang mặt nội dung, nhưng
+    // rotateY kéo theo hướng chữ quay 180° (chữ lộn đầu). rotateX lật úp
+    // đầu-đuôi nên chữ đứng thẳng, lại giống động tác chia bài về phía mình.
+    aim.position.copy(pEnd); aim.lookAt(cam.position); aim.rotateX(Math.PI);
+    const qEnd=aim.quaternion.clone();
+    const lift=pStart.clone(); lift.y+=1.2;
+
+    flyCard=gp;
+    if(RM()){ gp.position.copy(pEnd); gp.quaternion.copy(qEnd); cardHeld=true; return; }
+
+    const t0=performance.now(), dur=840;
+    await new Promise(res=>{
+      (function f(){
+        const u=Math.min(1,(performance.now()-t0)/dur);
+        if(u<.24){                                  // nhấc lên khỏi chồng
+          const k=u/.24;
+          gp.position.lerpVectors(pStart,lift,k*k*(3-2*k));
+        } else {                                    // bay ra và lật mặt
+          const k=(u-.24)/.76, e=k<.5?2*k*k:1-2*(1-k)*(1-k);
+          gp.position.lerpVectors(lift,pEnd,e);
+          gp.quaternion.copy(qStart).slerp(qEnd,e);
+        }
+        if(u<1) requestAnimationFrame(f); else res();
+      })();
+    });
+    cardHeld=true;
+  }
+  /** bỏ lá thẻ đang giữ: mờ dần rồi dọn */
+  async function dismissCard(){
+    const gp=flyCard; flyCard=null; cardHeld=false;
+    if(!gp) return;
+    if(!RM()){
+      const mats=[];
+      gp.traverse(o=>{ if(o.isMesh) mats.push(...o.material); });
+      const t=performance.now();
+      await new Promise(res=>{
+        (function f(){
+          const u=Math.min(1,(performance.now()-t)/210);
+          for(const m of mats) m.opacity=1-u;
+          gp.scale.setScalar(1+u*.14);
+          if(u<1) requestAnimationFrame(f); else res();
+        })();
+      });
+    }
+    sc.remove(gp); disposeTree(gp);
+  }
+  /** đặt thẻ 8 đơn vị trước camera, mặt nội dung hướng về người xem.
+      aimTmp tạo lười: nếu dựng sẵn ở đây thì script chết ngay khi nạp
+      trong trường hợp CDN three.js bị chặn, và đường fallback mất tác dụng. */
+  let aimTmp=null;
+  function aimCard(gp){
+    if(!aimTmp) aimTmp=new THREE.Object3D();
+    const dir=new THREE.Vector3(0,0,0).sub(cam.position).normalize();
+    gp.position.copy(cam.position).add(dir.multiplyScalar(8));
+    aimTmp.position.copy(gp.position);
+    aimTmp.lookAt(cam.position); aimTmp.rotateX(Math.PI);
+    gp.quaternion.copy(aimTmp.quaternion);
+  }
+
+  /* ---------- khởi tạo ---------- */
+  function fail(msg){
+    if(stage) stage.insertAdjacentHTML("afterbegin",
+      '<div class="fallback"><div><b>'+msg+"</b><br>"+
+      "Sổ sách, luật và mọi nút bấm vẫn hoạt động bình thường.</div></div>");
+    ok=false; return false;
+  }
+  function init(){
+    try{ return build(); }
+    catch(e){ return fail("Không khởi tạo được WebGL: "+e.message); }
+  }
+  function build(){
+    stage=document.getElementById("stage");
+    tipEl=document.getElementById("tip");
+    if(typeof THREE==="undefined")
+      return fail("Không tải được thư viện 3D.");
+    readTheme();
+    rn=new THREE.WebGLRenderer({antialias:true,alpha:true});
+    rn.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    rn.shadowMap.enabled=true; rn.shadowMap.type=THREE.PCFSoftShadowMap;
+    stage.appendChild(rn.domElement);
+    sc=new THREE.Scene();
+    cam=new THREE.PerspectiveCamera(42,1,.5,220);
+    ray=new THREE.Raycaster();
+
+    hemi=new THREE.HemisphereLight(0xffffff,0x555555,TH.dark?.55:.78);
+    sc.add(hemi);
+    lightD=new THREE.DirectionalLight(0xffffff,TH.dark?.72:.85);
+    lightD.position.set(13,27,11); lightD.castShadow=true;
+    lightD.shadow.mapSize.set(2048,2048);
+    const sh=lightD.shadow.camera;
+    sh.left=-16; sh.right=16; sh.top=16; sh.bottom=-16; sh.near=4; sh.far=62;
+    lightD.shadow.bias=-.0012;
+    sc.add(lightD);
+
+    base=new THREE.Mesh(new THREE.BoxGeometry(SIDE+2.4,.9,SIDE+2.4),
+      new THREE.MeshLambertMaterial({color:new THREE.Color(TH.sunk)}));
+    base.position.y=-.45; base.receiveShadow=true; sc.add(base);
+    rim=new THREE.Mesh(new THREE.BoxGeometry(SIDE+3.6,.55,SIDE+3.6),
+      new THREE.MeshLambertMaterial({color:new THREE.Color(TH.rim)}));
+    rim.position.y=-.78; rim.receiveShadow=true; sc.add(rim);
+
+    centreTex=new THREE.CanvasTexture(centreCanvas());
+    centreMesh=new THREE.Mesh(new THREE.PlaneGeometry(SIDE-2*T3.depth,SIDE-2*T3.depth),
+      new THREE.MeshLambertMaterial({map:centreTex}));
+    centreMesh.rotation.x=-Math.PI/2; centreMesh.position.y=.02;
+    centreMesh.receiveShadow=true; sc.add(centreMesh);
+
+    for(let i=0;i<40;i++){
+      const ps=tilePose(i), gp=new THREE.Group();
+      gp.position.set(ps.x,0,ps.z); gp.rotation.y=ps.rotY; sc.add(gp);
+      const body=new THREE.Mesh(new THREE.BoxGeometry(ps.w,.3,ps.d),
+        new THREE.MeshLambertMaterial({color:new THREE.Color(TH.line)}));
+      body.position.y=.15; body.receiveShadow=true; body.userData.i=i; gp.add(body);
+      // Mặt ô nhỏ hơn thân ô LINE_W mỗi bên; thân ô màu --b-line nên viền đen
+      // lộ ra thành đường ranh giới. Làm bằng hình học thay vì vẽ vào texture:
+      // texture bị thu nhỏ ~5 lần trên màn hình nên nét mảnh sẽ bị mipmap làm nhoè.
+      const face=new THREE.Mesh(new THREE.PlaneGeometry(ps.w-LINE_W*2,ps.d-LINE_W*2),
+        new THREE.MeshLambertMaterial({map:null}));
+      face.rotation.x=-Math.PI/2; face.position.y=.302;
+      face.receiveShadow=true; gp.add(face);
+      tiles.push({gp,body,face,key:"",houses:[]});
+    }
+    rebuildPawns();
+    addDecks();
+    bindInput();
+    new ResizeObserver(resize).observe(stage);
+    resize(); applyCam();
+    matchMedia("(prefers-color-scheme:dark)").addEventListener("change",rebuildTheme);
+    new MutationObserver(rebuildTheme).observe(document.documentElement,
+      {attributes:true,attributeFilter:["data-theme"]});
+    ok=true;
+    if(document.fonts&&document.fonts.ready)
+      document.fonts.ready.then(()=>{ tiles.forEach(t=>{t.key="";}); sync(); });
+    (function loop(){
+      requestAnimationFrame(loop);
+      if(!ok) return;
+      if(cardHeld&&flyCard) aimCard(flyCard);   // xoay bàn cờ thì thẻ vẫn hướng về mình
+      if(armed&&DECKS[armed.k])                 // nhấp nhô mời bấm
+        DECKS[armed.k].position.y=.14+Math.sin(Date.now()/330)*.09;
+      rn.render(sc,cam);
+    })();
+    return true;
+  }
+  /** dựng lại toàn bộ quân cờ — gọi khi đổi số người chơi hoặc đổi theme */
+  function rebuildPawns(){
+    if(!sc) return;        // KHÔNG dùng `ok`: build() gọi hàm này trước khi ok=true
+    for(const k in pawns){ sc.remove(pawns[k]); disposeTree(pawns[k]); delete pawns[k]; }
+    for(const p of S.players){ const g=makePawn(p); sc.add(g); pawns[p.id]=g; }
+  }
+  function rebuildTheme(){
+    if(!ok) return;
+    readTheme();
+    base.material.color.set(TH.sunk);
+    if(rim) rim.material.color.set(TH.rim);
+    hemi.intensity=TH.dark?.55:.78;
+    lightD.intensity=TH.dark?.72:.85;
+    tiles.forEach(t=>{ t.key=""; t.body.material.color.set(TH.line); });
+    centreKey="";
+    rebuildPawns();     // nhãn tên vẽ bằng canvas nên phải dựng lại theo theme
+    addDecks();
+    sync();
+  }
+  function resize(){
+    if(!rn) return;
+    const w=stage.clientWidth, h=stage.clientHeight;
+    if(!w||!h) return;
+    rn.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix();
+  }
+  function applyCam(){
+    cv.ph=Math.max(.16,Math.min(1.36,cv.ph));
+    cv.r=Math.max(17,Math.min(62,cv.r));
+    cam.position.set(cv.r*Math.sin(cv.ph)*Math.sin(cv.th),
+                     cv.r*Math.cos(cv.ph),
+                     cv.r*Math.sin(cv.ph)*Math.cos(cv.th));
+    cam.lookAt(0,0,0);
+  }
+
+  /* ---------- đồng bộ từ state ---------- */
+  function sync(){
+    if(!ok) return;
+    for(let i=0;i<40;i++){
+      const t=tiles[i], pr=S.props[i];
+      const key=[pr.own,pr.mortg?1:0,pr.frozen>S.turnNo?1:0,TH.panel].join("|");
+      if(t.key!==key){
+        t.key=key;
+        const tex=new THREE.CanvasTexture(tileCanvas(i));
+        tex.anisotropy=4;
+        if(t.face.material.map) t.face.material.map.dispose();
+        t.face.material.map=tex; t.face.material.needsUpdate=true;
+      }
+      const want=pr.houses;
+      if(want!==t.houses.length){
+        t.houses.forEach(h=>{ t.gp.remove(h); disposeTree(h); });
+        t.houses=[];
+        // y=.302 là mặt trên của ô; công trình đứng trên dải màu ở cạnh trong
+        const ps=tilePose(i), zIn=-ps.d/2+.40, yTop=.302;
+        if(want===5){
+          const h=makeVilla(); h.position.set(0,yTop,zIn);
+          t.gp.add(h); t.houses.push(h);
+        } else {
+          for(let k=0;k<want;k++){
+            const h=makeHouse();
+            h.position.set((k-(want-1)/2)*.42,yTop,zIn);
+            t.gp.add(h); t.houses.push(h);
+          }
+        }
+      }
+    }
+    if(S.players.some(p=>!pawns[p.id])) rebuildPawns();
+    for(const p of S.players){
+      const g=pawns[p.id];
+      if(!g) continue;
+      g.visible=!p.dead;
+      if(p.dead) continue;
+      const here=S.players.filter(q=>!q.dead&&q.pos===p.pos);
+      const slot=here.indexOf(p);
+      const s=pawnSpot(p.pos,slot<0?0:slot,here.length);
+      g.position.set(s.x,.32*gp0(),s.z);
+    }
+    // texture giữa bàn là canvas 900×900 — chỉ vẽ lại khi nội dung đổi,
+    // không vẽ lại mỗi lần sync (renderAll gọi rất nhiều lần mỗi lượt)
+    const ck=S.round+"|"+S.market+"|"+TH.panel;
+    if(ck!==centreKey){
+      centreKey=ck;
+      centreTex.image=centreCanvas(); centreTex.needsUpdate=true;
+    }
+  }
+
+  /* ---------- hoạt ảnh di chuyển ---------- */
+  function tween(g,to,dur,arc){
+    const a={x:g.position.x,z:g.position.z}, t0=performance.now();
+    return new Promise(res=>{
+      (function f(){
+        const u=Math.min(1,(performance.now()-t0)/dur);
+        g.position.x=a.x+(to.x-a.x)*u;
+        g.position.z=a.z+(to.z-a.z)*u;
+        const y0=.32*gp0();
+        g.position.y=y0+Math.sin(u*Math.PI)*arc;
+        if(u<1) requestAnimationFrame(f); else { g.position.y=y0; res(); }
+      })();
+    });
+  }
+  const gp0=()=>pawnScale(S.players.length);
+  async function hop(p,from,steps){
+    if(!ok||RM()||steps<=0){ sync(); return; }
+    const g=pawns[p.id], dur=Math.max(70,185-steps*9);
+    for(let k=1;k<=steps;k++)
+      await tween(g,pawnSpot((from+k)%40,0,1),dur,.6);
+    sync();
+  }
+  async function glide(p,to){
+    if(!ok||RM()){ sync(); return; }
+    await tween(pawns[p.id],pawnSpot(to,0,1),470,1.5);
+    sync();
+  }
+
+  /* ---------- chuột: xoay, zoom, soi ô ---------- */
+  function bindInput(){
+    let down=false,lx=0,ly=0,moved=0;
+    const el=rn.domElement;
+    el.addEventListener("pointerdown",e=>{
+      down=true; moved=0; lx=e.clientX; ly=e.clientY;
+      stage.classList.add("drag");
+      try{ el.setPointerCapture(e.pointerId); }catch(_){}
+    });
+    const release=e=>{
+      if(!down) return;
+      down=false; stage.classList.remove("drag");
+      // di chuyển ít thì coi là CLICK, không phải kéo xoay
+      if(moved<6&&armed&&overArmedDeck(e)){
+        const a=armed; disarm(); a.res();
+      }
+    };
+    el.addEventListener("pointerup",release);
+    el.addEventListener("pointercancel",()=>{ down=false; stage.classList.remove("drag"); });
+    el.addEventListener("pointermove",e=>{
+      if(down){
+        const dx=e.clientX-lx, dy=e.clientY-ly;
+        moved+=Math.abs(dx)+Math.abs(dy);
+        cv.th-=dx*.006; cv.ph-=dy*.005;
+        lx=e.clientX; ly=e.clientY; applyCam();
+        tipEl.classList.remove("on");
+        return;
+      }
+      pick(e);
+    });
+    el.addEventListener("pointerleave",()=>{
+      tipEl.classList.remove("on");
+      if(hover>=0) tiles[hover].gp.position.y=0;
+      hover=-1;
+    });
+    el.addEventListener("wheel",e=>{
+      e.preventDefault(); cv.r*=1+Math.sign(e.deltaY)*.08; applyCam();
+    },{passive:false});
+    document.getElementById("camL").onclick=()=>{ cv.th-=Math.PI/2; applyCam(); };
+    document.getElementById("camR").onclick=()=>{ cv.th+=Math.PI/2; applyCam(); };
+    document.getElementById("camT").onclick=()=>{ cv.ph=.2; applyCam(); };
+    document.getElementById("camF").onclick=()=>{ Object.assign(cv,HOME); applyCam(); };
+  }
+  /** bắn tia từ con trỏ; trả về rect của canvas để định vị tooltip */
+  function castRay(e){
+    const r=rn.domElement.getBoundingClientRect();
+    const m=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,
+                             -((e.clientY-r.top)/r.height)*2+1);
+    ray.setFromCamera(m,cam);
+    return r;
+  }
+  function overArmedDeck(e){
+    if(!armed||!DECKS[armed.k]) return false;
+    castRay(e);
+    return ray.intersectObjects(DECKS[armed.k].children,true).length>0;
+  }
+  /** chờ người chơi bấm vào đúng chồng thẻ; chồng thẻ sẽ nhấp nhô mời bấm */
+  function armDeck(isChance){
+    const k=isChance?"chance":"chest";
+    if(!ok||!DECKS[k]) return Promise.resolve();
+    return new Promise(res=>{ armed={k,res}; });
+  }
+  function disarm(){
+    if(armed&&DECKS[armed.k]) DECKS[armed.k].position.y=0;
+    armed=null;
+    if(stage) stage.classList.remove("pickdeck");
+  }
+  function pick(e){
+    if(armed){
+      stage.classList.toggle("pickdeck",overArmedDeck(e));
+    }
+    const r=castRay(e);
+    const hits=ray.intersectObjects(tiles.map(t=>t.body),false);
+    const i=hits.length?hits[0].object.userData.i:-1;
+    if(i!==hover){
+      if(hover>=0) tiles[hover].gp.position.y=0;
+      hover=i;
+      if(i>=0) tiles[i].gp.position.y=.1;
+    }
+    if(i<0){ tipEl.classList.remove("on"); return; }
+    tipEl.innerHTML=tipHTML(i);
+    tipEl.classList.add("on");
+    let x=e.clientX-r.left+15, y=e.clientY-r.top+15;
+    if(x+tipEl.offsetWidth>r.width-6)  x=e.clientX-r.left-tipEl.offsetWidth-15;
+    if(y+tipEl.offsetHeight>r.height-6) y=e.clientY-r.top-tipEl.offsetHeight-15;
+    tipEl.style.left=Math.max(6,x)+"px";
+    tipEl.style.top=Math.max(6,y)+"px";
+  }
+  function tipHTML(i){
+    const c=BOARD[i], pr=S.props[i];
+    const own=pr.own!==null?S.players[pr.own]:null;
+    let h='<div class="tn">'+
+      (c.t==="p"?'<span class="tb" style="background:var(--g-'+c.g+')"></span>':"")+
+      c.n+"</div>";
+    const rowf=(k,v)=>'<div class="tr"><span>'+k+"</span><b>"+v+"</b></div>";
+    if(c.t==="p"||c.t==="rail"||c.t==="util"){
+      h+=rowf("Giá",money(c.p));
+      h+=rowf("Chủ",own?own.name:"chưa có");
+      if(own){
+        h+=rowf("Thuê hiện tại",money(rentOf(i,7)));
+        if(pr.houses) h+=rowf("Công trình",pr.houses===5?"biệt thự":pr.houses+" nhà");
+      } else if(c.t==="p"){
+        h+=rowf("Thuê trần / đủ bộ",money(c.r[0])+" · "+money(c.r[0]*2));
+        h+=rowf("Giá xây",money(G[c.g].h));
+      }
+      if(pr.mortg) h+='<div class="tw">Đang thế chấp — miễn tiền thuê</div>';
+      if(pr.frozen>S.turnNo) h+='<div class="tw">Đóng băng sau phá sản — chưa mua được</div>';
+    } else if(c.t==="tax") h+=rowf("Phải nộp",money(c.amt));
+    else {
+      const d=c.t==="chance"?"Rút thẻ Cơ Hội":c.t==="chest"?"Rút thẻ Khí Vận":
+        c.t==="go"?"Qua đây là chốt sổ: lương, thuế tài sản, lãi + gốc":
+        c.t==="jail"?"Ghé thăm, vô sự":c.t==="gotojail"?"Vào tù ngay, không nhận lương":"Nghỉ chân";
+      h+='<div class="tr" style="color:var(--ink-3)">'+d+"</div>";
+    }
+    const here=S.players.filter(q=>!q.dead&&q.pos===i);
+    if(here.length) h+=rowf("Đang đứng",here.map(q=>q.name).join(", "));
+    return h;
+  }
+  return {init,sync,hop,glide,drawCard,dismissCard,rebuildPawns,armDeck,get ready(){return ok;}};
+})();
+
+function renderBoard(){
+  const r=document.getElementById("hudRound"), t=document.getElementById("hudTurn");
+  if(r) r.textContent="Vòng "+S.round;
+  if(t) t.textContent=S.phase==="over"?"kết thúc":"lượt "+P().name;
+  B3.sync();
+}
+
+function drawDice(){
+  const a=$("d0"), b=$("d1");
+  if(a) a.textContent=S.lastRoll[0]||"–";
+  if(b){
+    b.hidden=(S.dice===1);
+    b.textContent=S.lastRoll[1]||"–";
+  }
+}
+function drawLedger(){
+  const el=$("ledger"); if(!el) return;
+  el.innerHTML=S.log.slice(-70).map(l=>
+    `<div class="lg${l.hi?" hi":""}"><span class="lg-t">${l.r}</span><span class="lg-m">${l.html}</span></div>`).join("");
+  el.scrollTop=el.scrollHeight;
+}
+function renderTape(){
+  const p=ME(), m=MARKETS[S.market], rt=rating(p);
+  $("tape").innerHTML=[
+    ["Vòng",S.round],
+    ["Thị trường",`<span class="mk-${S.market}">${m.vn}</span>`],
+    ["Hệ số thuê","×"+m.rent.toFixed(2)],
+    ["Lãi suất của bạn",pct(bankRate(p))],
+    ["Hạng tín dụng",rt.let],
+    ["Đòn bẩy",pct(Math.min(leverage(p),2))],
+    ["Còn sống",alive().length+"/"+S.players.length]
+  ].map(([k,v])=>`<div class="tape-cell"><div class="tape-k">${k}</div><div class="tape-v">${v}</div></div>`).join("");
+}
+function renderBS(){
+  const p=ME();
+  const landV=owned(p).filter(i=>!S.props[i].mortg).reduce((s,i)=>s+BOARD[i].p*CFG.sellForced,0);
+  const houseV=owned(p).reduce((s,i)=>s+S.props[i].houses*houseCost(i)*.5,0);
+  const lev=Math.min(leverage(p),1), rt=rating(p);
+  const w=Math.max(2,Math.min(100,lev*100));
+  $("bsTurn").textContent=S.phase==="over"?"kết thúc":(P().id===myId?"lượt bạn":"chờ "+P().name);
+  $("bs").innerHTML=`
+    <div class="bs-name"><div class="bs-dot" style="background:var(${p.cv})"></div>
+      <div><div class="bs-who">${p.name}</div>
+      <div class="bs-tag">${p.dead?"đã phá sản":owned(p).length+" ô đất"+(p.inJail?" · đang ở tù":"")}</div></div></div>
+    <div class="rows">
+      <div class="row"><span class="row-k">Tiền mặt</span><span class="row-v">${money(p.cash)}</span></div>
+      <div class="row"><span class="row-k">Đất (thanh lý 55%)</span><span class="row-v">${money(landV)}</span></div>
+      <div class="row"><span class="row-k">Công trình (50%)</span><span class="row-v">${money(houseV)}</span></div>
+      <div class="row"><span class="row-k">Nợ ngân hàng</span><span class="row-v neg">${p.bank?"−"+money(p.bank):money(0)}</span></div>
+      <div class="row"><span class="row-k">Nợ người chơi</span><span class="row-v neg">${p.debts.length?"−"+money(debtTotal(p)-p.bank):money(0)}</span></div>
+      <div class="row tot"><span class="row-k">Giá trị ròng</span>
+        <span class="row-v ${netWorth(p)<0?"neg":""}">${money(netWorth(p))}</span></div>
+    </div>
+    <div class="meter">
+      <div class="meter-h"><span class="meter-l">Đòn bẩy &middot; hạng tín dụng</span>
+        <span class="rate-badge"><span class="rate-let" style="color:var(--r${rt.tier})">${rt.let}</span>
+        <span class="rate-pc">${pct(bankRate(p))}/vòng</span></span></div>
+      <div class="track"><div class="fill ${rt.tier===4?"t4":""}" style="width:${w}%;background:var(--r${rt.tier})"></div>
+        <div class="ticks"><div class="tick" style="left:20%"></div><div class="tick" style="left:40%"></div>
+        <div class="tick" style="left:60%"></div></div></div>
+      <div class="bands"><span>AAA</span><span>A</span><span>B</span><span>C &nbsp;&rarr; phá sản</span></div>
+      <div class="row" style="border:0;padding-top:8px">
+        <span class="row-k">Hạn mức vay còn lại</span><span class="row-v">${money(headroom(p))}</span></div>
+    </div>`;
+}
+function renderDebts(){
+  const p=ME();
+  const items=[];
+  if(p.bank>0){
+    const rt=bankRate(p);
+    items.push(`<div class="dl"><span><strong>Ngân hàng</strong>
+      <span class="dl-due">lãi ${pct(rt)} + gốc 20% mỗi vòng</span></span>
+      <span class="row-v neg">${money(p.bank)}</span></div>`);
+  }
+  p.debts.forEach(d=>{
+    const left=CFG.deferRounds-(p.goCount-d.bornGo);
+    items.push(`<div class="dl"><span><strong>${S.players[d.to].name}</strong>
+      <span class="dl-due ${left<=1?"urgent":""}">còn ${left} vòng · lãi ${pct(d.rate)}</span></span>
+      <span class="row-v neg">${money(d.amount)}</span></div>`);
+  });
+  S.players.forEach(q=>{
+    if(q.dead||q.id===myId) return;
+    q.debts.filter(d=>d.to===myId).forEach(d=>{
+      const left=CFG.deferRounds-(q.goCount-d.bornGo);
+      items.push(`<div class="dl"><span><strong>${q.name}</strong> nợ bạn
+        <span class="dl-due">còn ${left} vòng · lãi ${pct(d.rate)}</span></span>
+        <span class="row-v" style="color:var(--r1)">+${money(d.amount)}</span></div>`);
+    });
+  });
+  $("debts").innerHTML=items.length?`<div class="dlist">${items.join("")}</div>`:
+    `<div class="empty">Không có công nợ. Sạch sẽ.</div>`;
+}
+function renderStand(){
+  $("stand").innerHTML=[...S.players].sort((a,b)=>netWorth(b)-netWorth(a)).map(p=>{
+    const rt=rating(p);
+    return `<div class="pl ${p.id===S.cur&&S.phase!=="over"?"active":""} ${p.dead?"dead":""}">
+      <div class="pl-dot" style="background:var(${p.cv})"></div>
+      <div class="pl-n">${p.name}${p.bot?"<span>bot</span>":""}${p.dead?"<span>phá sản</span>":
+        (p.inJail?"<span>tù</span>":"")}</div>
+      <div class="pl-fig"><div class="pl-nw">${money(netWorth(p))}</div>
+        <div class="pl-sub">${owned(p).length} ô · ${rt.let} · nợ ${money(debtTotal(p))}</div></div>
+    </div>`;}).join("");
+}
+function renderBar(){
+  const me=ME(), myTurn=S.cur===myId&&!S.busy&&S.phase!=="over"&&!me.dead&&!amSpectator();
+  $("btnRoll").disabled=!(myTurn&&S.phase==="roll");
+  $("btnEnd").disabled=!(myTurn&&S.phase==="acted");
+  $("btnManage").disabled=!(myTurn||S.phase==="over")||me.dead;
+  let h="";
+  if(S.phase==="over") h="Game kết thúc. Bấm <b>Game mới</b> để chơi lại.";
+  else if(me.dead) h="Bạn đã phá sản — xem các bot đấu tiếp.";
+  else if(S.busy) h="Đang xử lý…";
+  else if(amSpectator()) h="Bạn đang <b>xem</b> — vào sảnh khi hết ván này.";
+  else if(S.cur!==myId) h="Lượt của <b>"+P().name+"</b>…";
+  else if(S.phase==="roll") h=me.inJail?"Bạn đang ở tù. Tung đôi để ra, hoặc chờ đủ 3 lượt rồi nộp 50$.":
+    "Trước khi tung: cân nhắc <b>Quản lý tài sản</b> — bán chủ động được 70%, bị siết chỉ 55%.";
+  else h="Xong lượt. Có thể xây nhà / trả nợ trước khi kết thúc.";
+  $("hint").innerHTML=h;
+}
+function renderAll(){renderBoard();drawDice();drawLedger();renderTape();renderBS();renderDebts();renderStand();renderBar();}
+
+/* ============================ MODAL HELPERS ============================ */
+let lastFocus=null;
+let asidePos=null;          // nhớ vị trí bảng giữa các lần mở
+/** cho kéo bảng bằng thanh tiêu đề, kẹp trong khung cửa sổ */
+function makeDraggable(){
+  const m=$("modal"), h=m.querySelector(".m-h");
+  if(!h) return;
+  h.classList.add("draghandle");
+  const clamp=()=>{
+    const r=m.getBoundingClientRect();
+    asidePos.x=Math.max(6,Math.min(window.innerWidth-r.width-6,asidePos.x));
+    asidePos.y=Math.max(6,Math.min(window.innerHeight-r.height-6,asidePos.y));
+    m.style.left=asidePos.x+"px";
+    m.style.top=asidePos.y+"px";
+  };
+  if(!asidePos){
+    const r=m.getBoundingClientRect();
+    asidePos=window.innerWidth<900
+      ? {x:(window.innerWidth-r.width)/2, y:window.innerHeight-r.height-14}
+      : {x:window.innerWidth-r.width-18, y:(window.innerHeight-r.height)/2};
+  }
+  clamp();
+  let on=false,dx=0,dy=0;
+  h.onpointerdown=e=>{
+    if(e.target.closest("button")) return;
+    on=true; dx=e.clientX-asidePos.x; dy=e.clientY-asidePos.y;
+    h.classList.add("dragging");
+    try{ h.setPointerCapture(e.pointerId); }catch(_){}
+  };
+  h.onpointermove=e=>{
+    if(!on) return;
+    asidePos.x=e.clientX-dx; asidePos.y=e.clientY-dy; clamp();
+  };
+  const stop=()=>{ on=false; h.classList.remove("dragging"); };
+  h.onpointerup=stop; h.onpointercancel=stop;
+  window.addEventListener("resize",clamp);
+  m._unclamp=()=>window.removeEventListener("resize",clamp);
+}
+function openModal(html,after,variant){
+  lastFocus=document.activeElement;
+  $("modal").className="modal"+(variant?" "+variant:(html.length>3000?" wide":""));
+  // variant "aside": nền trong suốt, bảng dạt sang mép phải, bàn cờ vẫn xoay/soi được
+  $("scrim").className="scrim"+(variant==="aside"?" aside":"");
+  $("modal").innerHTML=html; $("scrim").hidden=false;
+  if(variant==="aside") makeDraggable();
+  if(after) after();
+  const f=$("modal").querySelector("button:not(:disabled)"); if(f) f.focus();
+}
+function closeModal(){
+  const m=$("modal");
+  if(m._unclamp){ m._unclamp(); m._unclamp=null; }
+  m.style.left=m.style.top="";
+  $("scrim").hidden=true; $("scrim").className="scrim"; m.innerHTML="";
+  if(lastFocus&&lastFocus.focus) lastFocus.focus(); }
+
+/* ============================ LUẬT ============================
+   Bảng giá được sinh TỪ dữ liệu BOARD, không gõ tay — nên tài liệu
+   không bao giờ lệch với code. */
+function priceTable(){
+  let h='<div class="scroller"><table class="tight"><tr>'+
+    '<th>Ô đất</th><th>Giá</th><th>Trần</th><th>Đủ bộ</th>'+
+    '<th>1 nhà</th><th>2</th><th>3</th><th>4</th><th>B.thự</th><th>Giá xây</th></tr>';
+  let cur="";
+  BOARD.forEach((c,i)=>{
+    if(c.t!=="p") return;
+    if(c.g!==cur){
+      cur=c.g;
+      h+='<tr class="grp"><td colspan="10">'+
+         '<span class="gdot" style="background:var(--g-'+c.g+')"></span>Bộ '+G[c.g].vn+
+         ' &middot; '+groupPos(c.g).length+' ô &middot; giá xây '+money(G[c.g].h)+'/công trình</td></tr>';
+    }
+    h+='<tr><td>'+c.n+'</td><td class="n">'+c.p+'</td>'+
+       '<td class="n">'+c.r[0]+'</td><td class="n">'+(c.r[0]*2)+'</td>'+
+       c.r.slice(1).map(v=>'<td class="n">'+v+'</td>').join("")+
+       '<td class="n">'+G[c.g].h+'</td></tr>';
+  });
+  h+='</table></div>';
+  return h;
+}
+function cardList(){
+  const deck=(d,name)=>'<p class="dname">'+name+' &mdash; '+d.length+' thẻ</p><ol class="cards">'+
+    d.map(c=>'<li>'+c.m+'</li>').join("")+'</ol>';
+  return deck(CHANCE,"Cơ Hội")+deck(CHEST,"Khí Vận")+
+    '<p class="note">Hai thẻ về dư nợ có trường hợp dự phòng: nếu bạn <b>không nợ đồng nào</b> thì '+
+    '<i>tái cấp vốn</i> trả bạn 60$ phí hoàn tất hồ sơ, còn <i>lãi phạt</i> trả bạn 50$ '+
+    '&mdash; để thẻ không bị vô tác dụng.</p>';
+}
+function openRules(){
+  const rails=BOARD.filter(c=>c.t==="rail").map(c=>c.n).join(", ");
+  const utils=BOARD.filter(c=>c.t==="util").map(c=>c.n).join(" &amp; ");
+  const taxes=BOARD.filter(c=>c.t==="tax").map(c=>c.n+" "+money(c.amt)).join(", ");
+  openModal('<div class="m-h"><div class="m-eyebrow">Bản tín dụng &amp; đòn bẩy</div>'+
+    '<h2 class="m-t">Luật chơi</h2></div><div class="m-b rules">'+
+
+    '<h4>1 &middot; Luật cơ bản</h4>'+
+    '<ul><li><b>2–8 người chơi</b> (chọn ở nút trên cùng bên phải; đổi là bắt đầu ván mới). '+
+      'Mỗi người <b>'+money(CFG.startCash)+'</b> tiền mặt. Bàn cờ <b>40 ô</b>, đi một chiều.</li>'+
+    '<li>Mỗi người một <b>màu và một kiểu dáng quân</b> riêng, kèm <b>tên nổi trên đầu quân</b>. '+
+      'Kiểu dáng mới là thứ nhận dạng chắc chắn &mdash; 8 màu thì không thể tách rời hoàn toàn '+
+      'bằng mắt, nhất là với người mù màu.</li>'+
+    '<li>Đi số ô bằng tổng các mặt xúc xắc. Chọn <b>1 hoặc 2 cục</b> ở nút trên cùng bên phải '+
+      '&mdash; đổi được giữa ván.</li></ul>'+
+    '<table><tr><th>Chế độ</th><th>Được tung tiếp khi</th><th>Ra tù khi</th><th>Đi mỗi lượt</th></tr>'+
+    '<tr><td><b>2 cục</b></td><td>Ra đôi (hai mặt giống nhau)</td><td>Ra đôi</td>'+
+      '<td class="n">~8,4 ô</td></tr>'+
+    '<tr><td><b>1 cục</b></td><td>Ra mặt <b>1</b> hoặc <b>6</b></td><td>Ra 1 hoặc 6</td>'+
+      '<td class="n">~5,3 ô</td></tr></table>'+
+    '<ul><li>Được tung tiếp <b>3 lần liên tiếp</b> thì <b>vào tù ngay</b> và không được đi lần thứ ba. '+
+      'Với 1 cục thì xác suất này cao hơn nhiều (1/3 mỗi lần thay vì 1/6).</li>'+
+    '<li><b>Mỗi lần dừng đều tính riêng.</b> Tung tiếp mà lại dừng vào đất người khác thì '+
+      'phải trả tiền thuê lần nữa &mdash; không phải chỉ tính ô cuối cùng. Rút thẻ, đóng thuế, '+
+      'vào tù cũng vậy, mỗi lần dừng là một lần chịu.</li>'+
+    '<li>Dừng vào đất trống thì được quyền mua theo giá niêm yết; đất có chủ thì trả tiền thuê.</li>'+
+    '<li><b>Trong tù:</b> muốn ra phải tung được điều kiện của chế độ đang chơi (xem bảng trên) '+
+      'hoặc dùng thẻ ra tù. Hết 3 lượt chưa ra thì '+
+      'buộc nộp '+money(CFG.jailFee)+'. Ô &ldquo;Thăm Tù&rdquo; khi đi ngang thì vô sự.</li>'+
+    '<li>Ô &ldquo;Vào Tù&rdquo; và một số thẻ bắt vào tù &mdash; lúc đó <b>không nhận lương</b> '+
+      'dù có đi qua Xuất Phát.</li>'+
+    '<li><b>Không giới hạn số vòng.</b> Người cuối cùng chưa phá sản là người thắng &mdash; '+
+      'ván chạy đến khi chỉ còn một người trụ lại.</li></ul>'+
+
+    '<h4>2 &middot; Các loại ô</h4>'+
+    '<ul><li><b>Đất (22 ô)</b> &mdash; chia thành 8 bộ màu, 2–3 ô mỗi bộ. Xây được công trình.</li>'+
+    '<li><b>Nhà ga (4 ô)</b> &mdash; '+rails+'. Không xây được. Thuê theo số ga mình giữ: '+
+      '<b class="num">'+RAIL_RENT.slice(1).map(v=>money(v)).join(" / ")+'</b> cho 1/2/3/4 ga.</li>'+
+    '<li><b>Điện &amp; nước (2 ô)</b> &mdash; '+utils+'. Thuê = <b>tổng xúc xắc × 4</b> nếu giữ 1 ô, '+
+      '<b>× 10</b> nếu giữ cả hai.</li>'+
+    '<li><b>Thuế (2 ô)</b> &mdash; '+taxes+', nộp cho ngân hàng.</li>'+
+    '<li><b>Cơ Hội &amp; Khí Vận (6 ô)</b> &mdash; rút thẻ ngẫu nhiên. '+
+      'Mỗi bộ 10 thẻ, rút không lặp cho đến khi hết bộ rồi xáo lại. '+
+      'Dừng vào ô thì <b>tự bấm vào chồng thẻ giữa bàn</b> để rút &mdash; lá thẻ sẽ bay ra '+
+      'trước mặt và đứng chờ đến khi bạn bấm Xong. '+
+      '<b>Danh sách đầy đủ ở mục 15.</b></li>'+
+    '<li><b>Bãi Đỗ Xe</b> &mdash; không có gì xảy ra. <b>Xuất Phát</b> &mdash; qua đây là chốt sổ (mục 6).</li></ul>'+
+
+    '<h4>3 &middot; Tiền thuê &amp; độc quyền bộ màu</h4>'+
+    '<ul><li>Đất trống công trình thu <b>tiền thuê trần</b>.</li>'+
+    '<li>Giữ <b>đủ cả bộ màu</b> (và không ô nào bị thế chấp) thì tiền thuê <b>×2</b> trên mọi ô của bộ.</li>'+
+    '<li>Đất <b>đang thế chấp miễn tiền thuê hoàn toàn</b>, và nó cũng <b>phá luôn độc quyền</b> '+
+      'của cả bộ &mdash; các ô còn lại tụt về thuê trần.</li>'+
+    '<li>Mọi tiền thuê còn nhân với <b>hệ số thị trường</b> của vòng đó (mục 12).</li></ul>'+
+
+    '<h4>4 &middot; Xây công trình</h4>'+
+    '<p>Đơn giản: <b>dừng vào đúng ô đất của mình thì được xây 1 công trình ở đó</b>. '+
+    'Không cần gom đủ bộ màu, không cần xây đều giữa các ô.</p>'+
+    '<ul><li>Mỗi lần dừng vào xây được <b>1 công trình</b>. Muốn xây tiếp thì phải đi một vòng '+
+      'rồi dừng lại đúng ô đó lần nữa.</li>'+
+    '<li>Bậc công trình: <b>1 → 2 → 3 → 4 nhà → biệt thự</b>. Tức mỗi ô cần dừng vào '+
+      '<b>5 lần</b> mới lên tới biệt thự.</li>'+
+    '<li>Giá mỗi công trình tùy bộ màu của ô (từ '+money(G.brown.h)+' ở bộ Nâu đến '+
+      money(G.dblue.h)+' ở bộ Xanh đậm). Xem bảng mục 14.</li>'+
+    '<li>Mỗi công trình thêm vào làm tiền thuê <b>tăng vọt</b> &mdash; đây là cách thắng game.</li>'+
+    '<li>Bán công trình thu lại <b>50%</b> vốn xây, bán ô nào cũng được, không ràng buộc.</li>'+
+    '<li>Ô <b>đang thế chấp không xây được</b>, phải giải chấp trước.</li></ul>'+
+    '<p>Bộ màu giờ chỉ còn một tác dụng: <b>×2 tiền thuê khi ô chưa xây gì</b> (mục 3). '+
+    'Khi đã xây thì tiền thuê lấy theo bậc công trình, không nhân đôi nữa.</p>'+
+
+    '<h4>5 &middot; Khác gì cờ tỷ phú thường</h4>'+
+    '<ul><li><b>Không trade đất</b> giữa người chơi. Tài sản chỉ chảy một chiều: về ngân hàng.</li>'+
+    '<li>Thiếu tiền thì có <b>4 cách huy động vốn</b>, mỗi cách một giá khác nhau.</li>'+
+    '<li>Lãi suất <b>thay đổi theo hạng tín dụng</b> của bạn, và theo chu kỳ kinh tế.</li>'+
+    '<li>Tiền đầu game bị <b>bóp chặt</b> ('+money(CFG.startCash)+' thay vì 1.500$) để buộc phải tính toán.</li></ul>'+
+
+    '<h4>6 &middot; Bốn cách huy động vốn</h4>'+
+    '<table><tr><th>Cách</th><th>Thu về</th><th>Giá phải trả</th></tr>'+
+    '<tr><td>Bán chủ động</td><td class="n">'+pct(CFG.sellVol)+'</td>'+
+      '<td>Mất đất vĩnh viễn, đối thủ mua lại được</td></tr>'+
+    '<tr><td>Bán gấp (đang bị siết)</td><td class="n">'+pct(CFG.sellForced)+'</td>'+
+      '<td>Mất thêm 15% vì bán dưới áp lực</td></tr>'+
+    '<tr><td>Thế chấp</td><td class="n">'+pct(CFG.mortgage)+'</td>'+
+      '<td>Mất tiền thuê, <b>mất độc quyền cả bộ</b>, giải chấp '+pct(CFG.redeem)+'</td></tr>'+
+    '<tr><td>Vay ngân hàng</td><td class="n">&mdash;</td>'+
+      '<td>Lãi 6–18%/vòng + gốc bắt buộc '+pct(CFG.principalMin)+'/vòng</td></tr></table>'+
+    '<p>Bán công trình (50% vốn) là cách thứ năm, nhưng nó giết dòng tiền thuê nên thường là cuối cùng.</p>'+
+
+    '<h4>7 &middot; Hạng tín dụng quyết định lãi suất</h4>'+
+    '<p><b>Đòn bẩy = tổng nợ ÷ tài sản thanh lý được.</b> Vay lúc còn khỏe thì rẻ, '+
+    'vay lúc sắp chết thì đắt gấp ba &mdash; giống hệt ngân hàng thật.</p>'+
+    '<table><tr><th>Đòn bẩy</th><th>Hạng</th><th>Lãi/vòng</th></tr>'+
+    TIERS.map((t,k)=>'<tr><td class="n">'+
+      (k===0?"&lt; "+pct(t.max):(t.max===Infinity?"&gt; "+pct(TIERS[k-1].max):
+        pct(TIERS[k-1].max)+"–"+pct(t.max)))+
+      '</td><td><b style="color:var(--r'+t.tier+')">'+t.let+'</b></td>'+
+      '<td class="n">'+pct(t.rate)+'</td></tr>').join("")+
+    '</table>'+
+
+    '<h4>8 &middot; Chốt sổ mỗi lần qua Xuất Phát</h4>'+
+    '<p>Đây là &ldquo;cuối năm tài chính&rdquo; của bạn, chạy theo đúng thứ tự này:</p>'+
+    '<ul><li>Nhận lương <b>'+money(CFG.salary)+'</b>.</li>'+
+    '<li>Nộp <b>thuế tài sản '+pct(CFG.propTax)+'</b> giá trị đất đang giữ &mdash; '+
+      'giữ đất không sinh lời là lỗ dần.</li>'+
+    '<li>Trả ngân hàng tối thiểu <b>lãi + '+pct(CFG.principalMin)+' gốc</b>. '+
+      'Dư nợ vòng sau = <b class="num">(dư nợ − đã trả) × (1 + lãi)</b>. '+
+      'Trả đúng tối thiểu thì khoản vay tự tiêu sau khoảng 5–6 vòng.</li>'+
+    '<li>Nợ cá nhân chưa đến hạn thì <b>cộng lãi</b>; đến hạn thì phải trả đủ.</li></ul>'+
+
+    '<h4>9 &middot; Hạn mức tín dụng &amp; margin call</h4>'+
+    '<ul><li>Hạn mức vay = <b>'+pct(CFG.limitRatio)+'</b> × (giá đất chưa thế chấp + vốn công trình).</li>'+
+    '<li>Bán hoặc thế chấp làm hạn mức <b>tụt xuống</b>. Nếu dư nợ vượt hạn mức mới → '+
+      '<b>margin call</b>, bị siết ngay phần vượt.</li>'+
+    '<li>Nghĩa là <b>thứ tự nước đi quan trọng</b>: thế chấp để cứu nguy có thể tự kích hoạt '+
+      'cái chết của bạn. Đang vay gần hạn mức thì nên bán, đừng thế chấp.</li></ul>'+
+
+    '<h4>10 &middot; Nợ người chơi</h4>'+
+    '<ul><li>Chỉ được hoãn khi <b>không đủ tiền mặt</b> &mdash; không được hoãn tùy ý khi đang có tiền.</li>'+
+    '<li>Hoãn tối đa <b>'+CFG.deferRounds+' vòng</b>, lãi = lãi ngân hàng + '+pct(CFG.playerPremium)+
+      ' (cao hơn vì nợ không có tài sản bảo đảm), trả cho chủ nợ.</li>'+
+    '<li>Chỉ được hoãn khi <b>tài sản thanh lý ≥ tổng nợ</b>. Không đạt thì phá sản ngay &mdash; '+
+      'để không ai chơi miễn phí bằng nợ rác.</li></ul>'+
+
+    '<h4>11 &middot; Phá sản &amp; thứ tự trả nợ</h4>'+
+    '<ul><li>Phá sản khi <b>tổng nợ &gt; tài sản thanh lý</b>, hoặc không huy động nổi tiền đến hạn.</li>'+
+    '<li>Thanh lý toàn bộ rồi trả theo đúng thứ tự: '+
+      '<b>① Ngân hàng → ② Kẻ kết liễu → ③ Chủ nợ lớn đến bé</b> '+
+      '(đồng hạng chia theo tỷ lệ). Hết tiền ở bậc nào thì các bậc sau <b>mất trắng</b>.</li>'+
+    '<li>Đất người phá sản bị <b>phá dỡ toàn bộ công trình</b>, về giá gốc, và <b>đóng băng</b> '+
+      'cho đến khi mỗi người còn sống đã đi thêm đúng 1 lượt. Trong lúc đóng băng, '+
+      'dừng vào thì không phải trả gì mà cũng không được mua.</li>'+
+    '<li>Hệ quả quan trọng: <b>cho nợ là đánh cược</b>. Đối thủ đang nợ ngân hàng ngập đầu thì '+
+      'khoản họ nợ bạn có thể về 0 &mdash; nên có lúc bạn muốn siết họ ngay thay vì để lãi chạy thêm.</li></ul>'+
+
+    '<h4>12 &middot; Chu kỳ kinh tế</h4>'+
+    '<p>Mỗi vòng thị trường đổi trạng thái. Cú siết kép của suy thoái: đúng lúc khó thu tiền '+
+    'thì nợ lại đắt lên.</p>'+
+    '<table><tr><th>Trạng thái</th><th>Hệ số thuê</th><th>Lãi suất</th></tr>'+
+    Object.keys(MARKETS).map(k=>{const m=MARKETS[k];
+      return '<tr><td>'+m.vn+'</td><td class="n">×'+m.rent.toFixed(2)+'</td><td class="n">'+
+        (m.rate===0?"&mdash;":(m.rate>0?"+":"−")+pct(Math.abs(m.rate)))+'</td></tr>';}).join("")+
+    '</table>'+
+
+    '<h4>13 &middot; Giá trị ròng tính thế nào</h4>'+
+    '<p>Mọi quyết định của ngân hàng dựa trên một con số: <b>tài sản thanh lý được</b>.</p>'+
+    '<ul><li><b>Tài sản thanh lý</b> = tiền mặt + '+pct(CFG.sellForced)+' giá đất chưa thế chấp '+
+      '+ 50% vốn công trình. Đất đã thế chấp tính <b>0</b> (giá trị đã rút ra rồi).</li>'+
+    '<li><b>Tổng nợ</b> = dư nợ ngân hàng + các khoản nợ người chơi.</li>'+
+    '<li><b>Giá trị ròng</b> = tài sản thanh lý − tổng nợ. Đây là con số dùng để xếp hạng '+
+      'ở bảng bên phải, và cũng là thước đo bạn đang thắng hay thua.</li></ul>'+
+
+    '<h4>14 &middot; Bảng giá &amp; tiền thuê toàn bộ 22 ô đất</h4>'+
+    '<p>Cột <i>Trần</i> là thuê khi chưa xây gì và chưa đủ bộ màu. Cột <i>Đủ bộ</i> là thuê ×2 '+
+    'khi giữ cả bộ mà vẫn chưa xây. Từ cột <i>1 nhà</i> trở đi là thuê theo bậc công trình &mdash; '+
+    'mọi ô đều lên được tới biệt thự, không cần đủ bộ.</p>'+
+    priceTable()+
+
+    '<h4>15 &middot; Danh sách thẻ Cơ Hội &amp; Khí Vận</h4>'+
+    cardList()+
+
+    '</div><div class="m-f"><button class="btn" id="rClose">Đã hiểu</button>'+
+    '<div class="hint">Bảng giá sinh trực tiếp từ dữ liệu bàn cờ nên luôn khớp với game.</div></div>',
+    ()=>{ $("rClose").onclick=closeModal; });
+}
+
+/* ====================== TẦNG MẠNG (SERVER RIÊNG) ======================
+   Cùng giao diện hàm với bản chạy trên artifact, nên phần game bên dưới
+   không biết nó đang nói chuyện với db hay với server của mình.
+
+   SSE để nhận, POST để gửi. Không WebSocket: game đánh theo lượt nên
+   tần suất tin thấp, mà EventSource lại tự kết nối lại khi mạng rớt. */
+const NET = (() => {
+  let cid = null, es = null, onRoom = () => {}, onSeats = () => {};
+  let room = "", lastErr = "", mySeatIdx = -1;
+  let writing = Promise.resolve();
+
+  function makeCid(){
+    try{
+      let v = localStorage.getItem("ctp-cid");
+      if(!v){ v = "c-" + Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+              localStorage.setItem("ctp-cid", v); }
+      return v;
+    }catch(_){ return "c-" + Math.random().toString(36).slice(2,12); }
+  }
+  /** mã phòng lấy từ ?room= trên URL, không có thì sinh mới và ghi vào URL */
+  function roomCode(){
+    const u = new URL(location.href);
+    let c = (u.searchParams.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
+    if(!c){
+      const AZ = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // bỏ I,O,0,1 cho dễ đọc
+      c = Array.from({length:4}, () => AZ[Math.random()*AZ.length|0]).join("");
+      u.searchParams.set("room", c);
+      history.replaceState(null, "", u);
+    }
+    return c;
+  }
+
+  async function init(){
+    if(typeof fetch === "undefined") return "noenv";
+    cid = makeCid();
+    room = roomCode();
+    try{
+      const r = await fetch("/api/ping", {cache:"no-store"});
+      if(!r.ok) return "nosrv";
+      await r.json();
+    }catch(_){ return "nosrv"; }
+    return "ok";
+  }
+
+  function post(route, body){
+    writing = writing.then(async () => {
+      try{
+        const r = await fetch("/api/" + route, {
+          method: "POST",
+          headers: {"content-type": "application/json"},
+          body: JSON.stringify({ room, cid, ...body }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if(!r.ok){ lastErr = j.error || ("HTTP " + r.status); return false; }
+        lastErr = "";
+        if(j.seat != null) mySeatIdx = j.seat;
+        return true;
+      }catch(e){ lastErr = (e && e.message) || "mất kết nối"; return false; }
+    });
+    return writing;
+  }
+
+  function subscribe(roomFn, seatsFn){
+    onRoom = roomFn || onRoom;
+    onSeats = seatsFn || onSeats;
+    if(es) return;
+    es = new EventSource("/api/events?room=" + encodeURIComponent(room));
+    es.onmessage = ev => {
+      let d = null;
+      try{ d = JSON.parse(ev.data); }catch(_){ return; }
+      if(!d) return;
+      // ghế của server là mảng liền; chuyển sang dạng có .slot và .uid
+      const seats = (d.seats || []).map((s,i) => ({ slot:i, uid:s.cid, name:s.name,
+                                                    color:s.color, shape:s.shape }));
+      onSeats(seats, null);
+      onRoom({ phase: d.phase, seats, snap: d.snap, seq: d.seq }, null);
+    };
+    // EventSource tự thử lại; chỉ ghi nhận để hiện trạng thái
+    es.onerror = () => { lastErr = "đang kết nối lại…"; onSeats(seatList, null); };
+  }
+
+  const claimSeat = (i, info) => post("join", { name:info.name, color:info.color, shape:info.shape });
+  const releaseSeat = () => post("leave", {});
+  function push(body){
+    if(body && body.phase === "lobby") return post("lobby", {});
+    if(body && body.seq === 1 && body.phase === "playing") return post("start", { snap: body.snap });
+    return post("state", { snap: body && body.snap });
+  }
+  return {
+    init, claimSeat, releaseSeat, push, subscribe,
+    get uid(){ return cid; },
+    get suggestedName(){ try{ return localStorage.getItem("ctp-name") || ""; }catch(_){ return ""; } },
+    get ready(){ return !!cid && !!es || !!cid; },
+    get lastError(){ return lastErr; },
+    get room(){ return room; },
+    rememberName(n){ try{ localStorage.setItem("ctp-name", n); }catch(_){} },
+  };
+})();
+
+/* ====================== SẢNH CHỜ ====================== */
+let MODE = "local";          // "local" = chơi với bot | "online" = chơi với bạn
+let myId = 0;                // chỉ số người chơi của MÌNH trong S.players
+let seatList = [];           // ghế đã có người, từ db
+let roomDoc = null;          // tài liệu phòng, từ db
+let appliedSeq = -1;         // seq của state đã áp dụng, để không vẽ lại vô ích
+let netNote = "";            // dòng trạng thái hiện trong sảnh
+const SHAPE_NAMES = ["Trụ","Nón","Cầu","Hộp","Kim tự tháp","Bát diện","Vòng","Khối 12 mặt"];
+
+const mySeat = () => seatList.find(s => s && s.uid === NET.uid) || null;
+const takenColor = c => seatList.some(s => s && s.color === c && s.uid !== NET.uid);
+const takenShape = h => seatList.some(s => s && s.shape === h && s.uid !== NET.uid);
+/** ghế trong ván đang chạy, chốt lúc bấm Bắt đầu */
+const playingSeats = () => (roomDoc && roomDoc.seats) || [];
+const amSpectator = () => MODE === "online" && roomDoc && roomDoc.phase === "playing"
+  && !playingSeats().some(s => s && s.uid === NET.uid);
+
+function lobbyPick(){
+  const s = mySeat();
+  if(s) return { color: s.color, shape: s.shape, name: s.name };
+  let c = 0, h = 0;
+  while(c < 8 && takenColor(c)) c++;
+  while(h < 8 && takenShape(h)) h++;
+  return { color: Math.min(c, 7), shape: Math.min(h, 7),
+           name: NET.suggestedName || "" };
+}
+let pick = null;
+
+function renderLobby(){
+  const el = $("lobby");
+  if(MODE !== "online"){ el.hidden = true; return; }
+  const phase = roomDoc ? roomDoc.phase : "lobby";
+  if(phase === "playing" || phase === "over"){ el.hidden = true; return; }
+  el.hidden = false;
+  if(!pick) pick = lobbyPick();
+
+  const seated = seatList.filter(Boolean);
+  const me = mySeat();
+  const isHost = seated.length > 0 && seated[0].uid === NET.uid;
+  const canStart = isHost && seated.length >= 2;
+
+  const swatch = (i, kind) => {
+    const taken = kind === "c" ? takenColor(i) : takenShape(i);
+    const on = (kind === "c" ? pick.color : pick.shape) === i;
+    return '<button class="sw' + (on ? " on" : "") + (taken ? " taken" : "") + '"'
+      + ' data-' + kind + '="' + i + '"' + (taken ? " disabled" : "")
+      + ' title="' + (kind === "c" ? "Màu " + (i + 1) : SHAPE_NAMES[i]) + '">'
+      + (kind === "c"
+          ? '<span class="chip" style="background:var(--p' + (i + 1) + ')"></span>'
+          : '<span class="shp">' + ["▮","▲","●","■","◆","◇","◎","⬟"][i] + "</span>")
+      + (taken ? '<span class="x">đã lấy</span>' : "") + "</button>";
+  };
+
+  el.innerHTML = `
+    <div class="lob">
+      <div class="lob-h">
+        <div>
+          <h2>Sảnh chờ &middot; phòng <span class="rcode">${esc(NET.room)}</span></h2>
+          <p>Nhập tên, chọn màu và kiểu quân. Gửi link dưới đây cho bạn bè là họ vào đúng phòng này.</p>
+          <div class="invite"><input id="lobLink" readonly value="${esc(location.href)}">
+            <button class="btn sec" id="lobCopy">Chép link</button></div>
+        </div>
+        <button class="ghost" id="lobBack">Chơi với bot</button>
+      </div>
+
+      ${NET.ready ? "" : `<div class="lob-warn">Không kết nối được trạng thái chung
+        ${NET.lastError ? "(" + esc(NET.lastError) + ")" : ""}. Chế độ online cần bạn
+        đăng nhập và có quyền Contributor trên artifact này.</div>`}
+      ${netNote ? `<div class="lob-note">${esc(netNote)}</div>` : ""}
+
+      <label class="fld"><span>Tên của bạn</span>
+        <input id="lobName" maxlength="14" placeholder="ví dụ: Kiên"
+               value="${esc(pick.name)}" ${me ? "disabled" : ""}></label>
+
+      <div class="fld"><span>Màu quân</span><div class="sws">
+        ${[0,1,2,3,4,5,6,7].map(i => swatch(i, "c")).join("")}</div></div>
+
+      <div class="fld"><span>Kiểu quân</span><div class="sws">
+        ${[0,1,2,3,4,5,6,7].map(i => swatch(i, "s")).join("")}</div></div>
+
+      <div class="lob-act">
+        ${me
+          ? `<button class="btn sec" id="lobLeave">Rời ghế</button>`
+          : `<button class="btn" id="lobJoin" ${NET.ready ? "" : "disabled"}>Vào ghế</button>`}
+        ${isHost
+          ? `<button class="btn" id="lobStart" ${canStart ? "" : "disabled"}>
+               Bắt đầu${canStart ? "" : " (cần ít nhất 2 người)"}</button>`
+          : `<span class="lob-wait">${seated.length ? "Chờ " + esc(seated[0].name) + " bắt đầu" : "Chưa ai vào ghế"}</span>`}
+      </div>
+
+      <div class="lob-seats">
+        <div class="card-t" style="margin-bottom:7px">Trong phòng &middot; ${seated.length}/8</div>
+        ${seated.length ? seated.map((s, k) => `
+          <div class="lseat">
+            <span class="chip" style="background:var(--p${s.color + 1})"></span>
+            <span class="shp">${["▮","▲","●","■","◆","◇","◎","⬟"][s.shape]}</span>
+            <span class="lname">${esc(s.name)}</span>
+            ${k === 0 ? '<span class="tag">chủ phòng</span>' : ""}
+            ${s.uid === NET.uid ? '<span class="tag">bạn</span>' : ""}
+          </div>`).join("") : '<div class="empty">Chưa có ai. Bấm Vào ghế.</div>'}
+      </div>
+    </div>`;
+
+  // --- nối sự kiện ---
+  el.querySelectorAll("[data-c]").forEach(b => b.onclick = () => {
+    pick.color = +b.dataset.c; syncPick(); });
+  el.querySelectorAll("[data-s]").forEach(b => b.onclick = () => {
+    pick.shape = +b.dataset.s; syncPick(); });
+  const nm = $("lobName");
+  if(nm) nm.oninput = () => { pick.name = nm.value; };
+  const j = $("lobJoin");
+  if(j) j.onclick = joinSeat;
+  const lv = $("lobLeave");
+  if(lv) lv.onclick = leaveSeat;
+  const st = $("lobStart");
+  if(st) st.onclick = startMatch;
+  const cp = $("lobCopy");
+  if(cp) cp.onclick = async () => {
+    try{ await navigator.clipboard.writeText(location.href); netNote = "Đã chép link."; }
+    catch(_){ netNote = "Không chép được — bạn tự chọn rồi copy ô link nhé."; }
+    renderLobby();
+  };
+  $("lobBack").onclick = () => setMode("local");
+}
+/** đổi màu/kiểu khi đã ngồi thì cập nhật luôn ghế */
+async function syncPick(){
+  renderLobby();
+  const s = mySeat();
+  if(s) await NET.claimSeat(s.slot, pick);
+}
+async function joinSeat(){
+  // pick là nguồn chân lý (ô input chỉ cập nhật vào nó), không đọc DOM ở đây
+  const el = $("lobName");
+  if(el && el.value) pick.name = el.value;
+  const nm = String(pick.name || "").trim();
+  if(!nm){ netNote = "Nhập tên trước đã."; renderLobby(); return; }
+  pick.name = nm.slice(0, 14);
+  if(NET.rememberName) NET.rememberName(pick.name);
+  netNote = "Đang vào ghế…"; renderLobby();
+  if(await NET.claimSeat(0, pick)){ netNote = ""; renderLobby(); return; }
+  netNote = "Không vào được ghế" + (NET.lastError ? " — " + NET.lastError : "") + ".";
+  renderLobby();
+}
+async function leaveSeat(){
+  const s = mySeat();
+  if(s) await NET.releaseSeat(s.slot);
+  renderLobby();
+}
+/** chủ phòng chốt danh sách ghế rồi tạo ván mới và đẩy lên */
+async function startMatch(){
+  const seated = seatList.filter(Boolean);
+  if(seated.length < 2) return;
+  newGame(seated.map(s => ({ name: s.name, color: s.color, shape: s.shape, bot: false })));
+  await NET.push({
+    phase: "playing", seats: seated, dice: DICE,
+    seq: 1, snap: trimState(S), by: NET.uid, at: Date.now(),
+  });
+}
+/** chủ phòng mở ván mới: mọi người về sảnh */
+async function backToLobby(){
+  await NET.push({ phase: "lobby", seats: [], seq: 0, at: Date.now() });
+}
+
+/* ---------- đồng bộ trạng thái ---------- */
+/** cắt nhật ký trước khi gửi: 20,8 KB -> 6,1 KB */
+function trimState(st){
+  return JSON.parse(JSON.stringify({ ...st, log: st.log.slice(-30), busy: false }));
+}
+let pushSeq = 1;
+function pushState(){
+  if(MODE !== "online" || !roomDoc || roomDoc.phase !== "playing") return;
+  pushSeq = (roomDoc.seq || 0) + 1;
+  appliedSeq = pushSeq;              // của mình thì không cần áp lại
+  NET.push({ ...roomDoc, seq: pushSeq, snap: trimState(S),
+             by: NET.uid, at: Date.now() });
+}
+function applyRoom(doc, meta, err){
+  roomDoc = doc;
+  if(err) netNote = "Lỗi đồng bộ: " + err;
+  if(!doc){ renderLobby(); renderAll(); return; }
+  if(doc.phase === "playing" && doc.snap && doc.seq !== appliedSeq){
+    appliedSeq = doc.seq;
+    S = doc.snap;
+    S.busy = false;
+    const mine = (doc.seats || []).findIndex(s => s && s.uid === NET.uid);
+    myId = mine < 0 ? 0 : mine;
+    B3.rebuildPawns();
+  }
+  if(doc.phase === "lobby"){ appliedSeq = -1; }
+  renderLobby(); renderAll();
+}
+function applySeats(list){
+  seatList = list;
+  if(MODE === "online") renderLobby();
+}
+
+function setMode(m){
+  MODE = m;
+  $("mLocal").classList.toggle("on", m === "local");
+  $("mOnline").classList.toggle("on", m === "online");
+  if(m === "local"){
+    myId = 0;
+    $("lobby").hidden = true;
+    newGame(); B3.rebuildPawns(); renderAll();
+    return;
+  }
+  pick = null;
+  NET.subscribe(applyRoom, applySeats);
+  renderLobby(); renderAll();
+}
+
+/** gộp nhiều lần đổi state thành một write, và chỉ write khi đang online */
+let pushTimer=null;
+function pushLater(){
+  if(MODE!=="online") return;
+  clearTimeout(pushTimer);
+  pushTimer=setTimeout(pushState,120);
+}
+/** escape: dữ liệu từ người chơi khác không bao giờ là markup */
+function esc(v){ const d=document.createElement("span"); d.textContent=String(v==null?"":v); return d.innerHTML; }
+
+/* ============================ KHỞI ĐỘNG ============================ */
+$("btnRoll").onclick=()=>{ if(!$("btnRoll").disabled) takeTurn(); };
+$("btnEnd").onclick=()=>{ if(!$("btnEnd").disabled) nextTurn(); };
+$("btnManage").onclick=()=>{ if(!$("btnManage").disabled) openManage(); };
+$("btnRules").onclick=openRules;
+function setDice(n){
+  if(DICE===n) return;
+  DICE=n; S.dice=n;
+  $("dice1").classList.toggle("on",n===1);
+  $("dice2").classList.toggle("on",n===2);
+  say("Đổi sang <strong>"+n+" cục</strong> xúc xắc — "+
+      (n===1?"ra 1 hoặc 6 thì được tung tiếp và ra tù được."
+            :"ra đôi thì được tung tiếp và ra tù được.")+
+      " Mỗi lần dừng vẫn tính tiền thuê riêng.",1);
+  renderAll();
+}
+$("nPlayers").value=String(NPLAYERS);
+$("nPlayers").onchange=e=>{
+  NPLAYERS=Math.max(2,Math.min(8,+e.target.value||3));
+  closeModal(); newGame(); B3.rebuildPawns(); renderAll();
+};
+$("dice1").onclick=()=>setDice(1);
+$("dice2").onclick=()=>setDice(2);
+$("btnNew").onclick=()=>{ closeModal(); newGame(); };
+// Không còn giới hạn vòng, nên người chơi tự chốt khi muốn: ai giá trị ròng cao nhất thì thắng.
+$("btnSettle").onclick=()=>{
+  if(S.phase==="over"||S.busy) return;
+  const w=[...alive()].sort((x,y)=>netWorth(y)-netWorth(x))[0];
+  say("<strong>CHỐT VÁN Ở VÒNG "+S.round+"</strong> — "+who(w)+" dẫn đầu với "+
+      money(netWorth(w))+" giá trị ròng.",1);
+  closeModal();
+  finish(w,"Giá trị ròng cao nhất khi chốt ở vòng "+S.round);
+};
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!$("scrim").hidden){
+    const b=$("modal").querySelector("#mClose,#rClose"); if(b) b.click();
+  }
+});
+newGame();      // dựng state trước — B3 cần S.players để tạo quân cờ
+B3.init();
+renderAll();
+// Dò mạng ở chế độ nền: không chặn lần vẽ đầu. use() có thể mất 60s mới trả null.
+(async()=>{
+  const r=await NET.init();
+  $("mOnline").disabled=false;
+  if(r==="ok"){ setMode("online"); }
+  else {
+    $("mOnline").disabled=true;
+    $("mOnline").title="Không gọi được server ("+r+")";
+  }
+})();
+$("mLocal").onclick=()=>setMode("local");
+$("mOnline").onclick=()=>setMode("online");
+</script>
