@@ -1,0 +1,349 @@
+<title>Kiểm Tra Kết Nối</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --ground:#F3F4F5; --panel:#FFFFFF; --panel-2:#F8F9FA; --sunk:#E9EBEE;
+  --ink:#13171A; --ink-2:#49525A; --ink-3:#777F87;
+  --rule:#D7DBDF; --rule-2:#E6E9EC;
+  --brand:#15503C; --brand-ink:#FFFFFF;
+  --good:#157F55; --warn:#B07D00; --bad:#9B2C20;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --body:"Archivo",system-ui,-apple-system,Segoe UI,sans-serif;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --ground:#0E1114; --panel:#171A1E; --panel-2:#1D2126; --sunk:#111418;
+  --ink:#E7EAEC; --ink-2:#A3AAB1; --ink-3:#757D85;
+  --rule:#2D3338; --rule-2:#242A2F;
+  --brand:#4FBE8E; --brand-ink:#0E1114;
+  --good:#48B389; --warn:#DCAB2B; --bad:#E8766A;
+}}
+:root[data-theme="dark"]{
+  --ground:#0E1114; --panel:#171A1E; --panel-2:#1D2126; --sunk:#111418;
+  --ink:#E7EAEC; --ink-2:#A3AAB1; --ink-3:#757D85;
+  --rule:#2D3338; --rule-2:#242A2F;
+  --brand:#4FBE8E; --brand-ink:#0E1114;
+  --good:#48B389; --warn:#DCAB2B; --bad:#E8766A;
+}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font-family:var(--body);
+  font-size:14px;line-height:1.55;margin:0;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+.wrap{max-width:720px;margin:0 auto;padding:26px 20px 56px}
+h1{font-size:25px;font-weight:700;letter-spacing:-.015em;margin:0;line-height:1.15}
+.lede{color:var(--ink-2);margin:9px 0 0;font-size:14.5px;max-width:62ch}
+.steps{background:var(--panel-2);border:1px solid var(--rule);border-radius:4px;
+  padding:14px 18px;margin:20px 0 24px}
+.steps ol{margin:0;padding-left:20px}
+.steps li{margin-bottom:5px;color:var(--ink-2)}
+.steps li:last-child{margin-bottom:0}
+.steps b{color:var(--ink)}
+
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:4px;margin-bottom:14px}
+.card-h{padding:10px 15px;border-bottom:1px solid var(--rule);display:flex;
+  justify-content:space-between;align-items:center;gap:10px}
+.card-t{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+  font-weight:700;color:var(--ink-3)}
+.card-b{padding:13px 15px}
+
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+  padding:7px 0;border-bottom:1px dotted var(--rule-2)}
+.row:last-child{border-bottom:0}
+.k{font-size:13px;color:var(--ink-2)}
+.v{font-family:var(--mono);font-size:13px;font-weight:600;text-align:right;
+  word-break:break-all;max-width:62%}
+.pill{display:inline-block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;
+  font-weight:700;padding:2px 8px;border-radius:3px;border:1px solid currentColor}
+.ok{color:var(--good)} .no{color:var(--bad)} .wait{color:var(--warn)} .dim{color:var(--ink-3)}
+
+.verdict{border-width:2px;border-radius:4px;border-style:solid;padding:15px 17px;margin-bottom:18px}
+.verdict.pending{border-color:var(--rule);background:var(--panel-2)}
+.verdict.good{border-color:var(--good);background:color-mix(in srgb,var(--good) 9%,var(--panel))}
+.verdict.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,var(--panel))}
+.verdict h2{margin:0;font-size:17px;font-weight:700}
+.verdict p{margin:6px 0 0;font-size:13.5px;color:var(--ink-2)}
+
+.btns{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--brand);color:var(--brand-ink);border:1px solid var(--brand);
+  border-radius:3px;padding:9px 17px;font-weight:600;font-size:13.5px}
+.btn:hover{filter:brightness(1.12)}
+.btn:disabled{opacity:.4;cursor:not-allowed;filter:none}
+.btn.sec{background:transparent;color:var(--ink);border-color:var(--rule)}
+.btn.sec:hover{background:var(--panel-2);filter:none}
+
+.log{font-family:var(--mono);font-size:12px;background:var(--sunk);
+  border:1px solid var(--rule-2);border-radius:3px;padding:11px 13px;
+  max-height:260px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;margin:0}
+.log:empty::after{content:"Chưa có gì. Bấm một nút ở trên.";color:var(--ink-3)}
+.lg{padding:2px 0}
+.lg.e{color:var(--bad)} .lg.s{color:var(--good)} .lg.i{color:var(--ink-2)}
+.who{display:flex;flex-direction:column;gap:0}
+.peer{display:flex;align-items:center;gap:9px;padding:6px 0;
+  border-bottom:1px dotted var(--rule-2);font-size:13px}
+.peer:last-child{border-bottom:0}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);flex:0 0 auto}
+.peer .me{font-size:10px;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--ink-3);font-weight:700;border:1px solid var(--rule);padding:0 5px;border-radius:2px}
+.empty{font-size:13px;color:var(--ink-3);font-style:italic}
+footer{margin-top:22px;font-size:12.5px;color:var(--ink-3);border-top:1px solid var(--rule);padding-top:13px}
+</style>
+
+<div class="wrap">
+  <h1>Kiểm tra kết nối nhiều người</h1>
+  <p class="lede">Trang này trả lời đúng một câu: <b>bạn bè dùng tài khoản Claude free có ghi được
+  trạng thái chung không?</b> Nếu được thì làm cờ tỷ phú online ngay trên nền tảng artifact;
+  nếu không thì phải dựng server riêng.</p>
+
+  <div class="steps">
+    <ol>
+      <li>Gửi link trang này cho <b>một người bạn</b> (người có tài khoản free).</li>
+      <li>Họ mở link, đăng nhập, rồi bấm <b>Thử ghi</b>.</li>
+      <li>Xem ô kết luận bên dưới — trên máy họ, không phải máy bạn.</li>
+    </ol>
+  </div>
+
+  <div class="verdict pending" id="verdict">
+    <h2 id="vTitle">Đang kiểm tra…</h2>
+    <p id="vBody">Chờ nền tảng trả lời. Nếu quá 12 giây mà không có gì thì nghĩa là trang
+    không được cấp quyền ở đây.</p>
+  </div>
+
+  <section class="card">
+    <div class="card-h"><span class="card-t">Nền tảng</span><span class="card-t" id="tAge"></span></div>
+    <div class="card-b" id="caps"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="card-t">Bạn là ai</span></div>
+    <div class="card-b" id="me"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="card-t">Thử ghi / đọc trạng thái chung</span></div>
+    <div class="card-b">
+      <div class="btns" style="margin-bottom:12px">
+        <button class="btn" id="bWrite" disabled>Thử ghi</button>
+        <button class="btn sec" id="bRead" disabled>Đọc lại</button>
+        <button class="btn sec" id="bClear">Xoá nhật ký</button>
+      </div>
+      <pre class="log" id="log"></pre>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="card-t">Đang mở trang lúc này</span>
+      <span class="card-t" id="nPeers"></span></div>
+    <div class="card-b" id="peers"><div class="empty">Chưa kết nối.</div></div>
+  </section>
+
+  <footer>Dòng <b>Ghi được trạng thái chung</b> là dòng quyết định. Nếu nó báo không,
+  nguyên nhân gần như chắc là vai trò trên artifact (Viewer không ghi được) chứ không phải gói tài khoản
+  &mdash; thử cấp quyền Contributor cho người đó rồi bấm lại.</footer>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const t0 = Date.now();
+
+function log(msg, kind) {
+  const d = document.createElement("div");
+  d.className = "lg " + (kind || "i");
+  d.textContent = "[" + ((Date.now() - t0) / 1000).toFixed(1) + "s] " + msg;
+  $("log").appendChild(d);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+function pill(txt, cls) {
+  return '<span class="pill ' + cls + '">' + txt + "</span>";
+}
+function rows(el, list) {
+  el.innerHTML = list.map(([k, v]) =>
+    '<div class="row"><span class="k">' + k + '</span><span class="v">' + v + "</span></div>").join("");
+}
+
+// ---- trạng thái dò được ----
+const st = {
+  db: "chờ", room: "chờ", user: "chờ",
+  signedIn: null, uid: null, name: null,
+  isOwner: null, canEdit: null, canWrite: null,
+  wrote: null, writeErr: null, readCount: null,
+};
+
+function paintCaps() {
+  const m = v => v === "chờ" ? pill("đang chờ", "wait")
+          : v === true ? pill("có", "ok") : pill("không", "no");
+  rows($("caps"), [
+    ["Trạng thái chung (db)", m(st.db)],
+    ["Phòng trực tuyến (room)", m(st.room)],
+    ["Danh tính (user)", m(st.user)],
+  ]);
+}
+function paintMe() {
+  const yn = v => v === null ? pill("chưa rõ", "dim") : v ? pill("có", "ok") : pill("không", "no");
+  rows($("me"), [
+    ["Đã đăng nhập", st.signedIn === null ? pill("chưa rõ", "dim") : yn(st.signedIn)],
+    ["Tên", st.name ? esc(st.name) : '<span class="dim">chưa lấy được</span>'],
+    ["Mã người dùng", st.uid ? esc(st.uid.slice(0, 14)) + "…" : '<span class="dim">—</span>'],
+    ["Là chủ artifact", yn(st.isOwner)],
+    ["Quyền Editor", yn(st.canEdit)],
+    ["<b>Ghi được trạng thái chung</b>", yn(st.canWrite)],
+  ]);
+}
+function esc(s) {
+  const d = document.createElement("span");
+  d.textContent = String(s);
+  return d.innerHTML;
+}
+function paintVerdict() {
+  const v = $("verdict"), T = $("vTitle"), B = $("vBody");
+  if (st.wrote === true) {
+    v.className = "verdict good";
+    T.textContent = "Ghi được — làm online ngay trên artifact là khả thi";
+    B.textContent = "Tài khoản này ghi được trạng thái chung, nên mọi người chơi cùng một bàn cờ "
+      + "mà không cần server riêng.";
+    return;
+  }
+  if (st.wrote === false) {
+    v.className = "verdict bad";
+    T.textContent = "Không ghi được" + (st.writeErr ? " (" + st.writeErr + ")" : "");
+    B.textContent = "Tài khoản này không ghi được trạng thái chung. Thử cấp quyền Contributor "
+      + "cho người này trước; nếu vẫn không được thì phải dựng server riêng.";
+    return;
+  }
+  if (st.db === false) {
+    v.className = "verdict bad";
+    T.textContent = "Trang không được cấp quyền trạng thái chung ở đây";
+    B.textContent = "Có thể do chưa đăng nhập, hoặc người xem ở ngoài tổ chức của chủ artifact.";
+    return;
+  }
+  if (st.db === true) {
+    v.className = "verdict pending";
+    T.textContent = "Nền tảng sẵn sàng — giờ bấm Thử ghi";
+    B.textContent = "Đã kết nối được. Phép thử ghi mới là phép quyết định.";
+  }
+}
+function paint() { paintCaps(); paintMe(); paintVerdict(); }
+paint();
+
+// đồng hồ cho biết đang chờ bao lâu
+const age = setInterval(() => {
+  $("tAge").textContent = ((Date.now() - t0) / 1000).toFixed(0) + "s";
+}, 500);
+// hết 12s mà chưa có gì thì kết luận là không được cấp
+const giveUp = setTimeout(() => {
+  if (st.db === "chờ") { st.db = false; log("Hết 12s, nền tảng không trả lời — coi như không được cấp.", "e"); paint(); }
+  if (st.room === "chờ") { st.room = false; paint(); }
+  if (st.user === "chờ") { st.user = false; paint(); }
+}, 12000);
+
+let DB = null;
+
+(async () => {
+  if (!window.claude || !window.claude.use) {
+    st.db = st.room = st.user = false;
+    log("Trang không chạy trong môi trường artifact (không có window.claude.use).", "e");
+    paint(); return;
+  }
+
+  // --- db ---
+  try {
+    DB = await window.claude.use("db");
+    st.db = !!DB;
+    log(DB ? "Kết nối được trạng thái chung (db)." : "Không được cấp db (có thể chưa đăng nhập).",
+        DB ? "s" : "e");
+    if (DB) { $("bWrite").disabled = false; $("bRead").disabled = false; }
+  } catch (e) { st.db = false; log("Lỗi khi mở db: " + (e && e.message), "e"); }
+  paint();
+
+  // --- user ---
+  try {
+    const U = await window.claude.use("user");
+    st.user = !!U;
+    if (U) {
+      st.signedIn = true;
+      try { st.uid = await U.id(); } catch (_) {}
+      try { const m = await U.me(); st.name = m && m.name; } catch (_) {}
+      try { st.isOwner = await U.isOwner(); } catch (_) {}
+      try { st.canEdit = await U.canEdit(); } catch (_) {}
+      try { st.canWrite = await U.can("data.write"); } catch (_) {}
+      log("Danh tính: " + (st.name || "không lấy được tên")
+        + " · chủ artifact: " + st.isOwner + " · quyền ghi: " + st.canWrite, "i");
+    } else {
+      st.signedIn = false;
+      log("Không được cấp danh tính — gần như chắc là chưa đăng nhập.", "e");
+    }
+  } catch (e) { st.user = false; log("Lỗi khi mở user: " + (e && e.message), "e"); }
+  paint();
+
+  // --- room: ai đang mở trang ---
+  try {
+    const R = await window.claude.use("room");
+    st.room = !!R;
+    if (R) {
+      log("Kết nối được phòng trực tuyến (room).", "s");
+      R.onPeers(list => {
+        const arr = Array.isArray(list) ? list : (list && list.peers) || [];
+        $("nPeers").textContent = arr.length + " người";
+        if (!arr.length) { $("peers").innerHTML = '<div class="empty">Chỉ có bạn.</div>'; return; }
+        $("peers").innerHTML = '<div class="who">' + arr.map(p => {
+          const nm = (p && p.presence && p.presence.name) || "Ai đó";
+          return '<div class="peer"><span class="dot"></span><span>' + esc(nm) + "</span>"
+            + (p && p.you ? '<span class="me">bạn</span>' : "")
+            + (p && p.guest ? '<span class="me">khách</span>' : "") + "</div>";
+        }).join("") + "</div>";
+      });
+      R.presence({ name: st.name || "Người xem" });
+    } else log("Không được cấp room.", "e");
+  } catch (e) { st.room = false; log("Lỗi khi mở room: " + (e && e.message), "e"); }
+  paint();
+  clearTimeout(giveUp);
+})();
+
+// ---- thử ghi ----
+$("bWrite").onclick = async () => {
+  if (!DB) return;
+  $("bWrite").disabled = true;
+  const id = "ping-" + Math.random().toString(36).slice(2, 8);
+  try {
+    await DB.doc("probe/" + id).set({
+      name: st.name || "ẩn danh",
+      uid: st.uid || null,
+      at: Date.now(),
+    });
+    st.wrote = true; st.writeErr = null;
+    log("GHI ĐƯỢC — đã tạo probe/" + id, "s");
+  } catch (e) {
+    st.wrote = false;
+    st.writeErr = (e && (e.code || e.message)) || "không rõ";
+    log("GHI THẤT BẠI — " + st.writeErr, "e");
+  }
+  $("bWrite").disabled = false;
+  paint();
+};
+
+$("bRead").onclick = async () => {
+  if (!DB) return;
+  $("bRead").disabled = true;
+  try {
+    const snap = await DB.collection("probe").limit(25).get();
+    const docs = (snap && (snap.docs || snap)) || [];
+    st.readCount = docs.length;
+    log("Đọc được " + docs.length + " bản ghi:", "s");
+    for (const d of docs) {
+      const v = (d && (d.data || d)) || {};
+      log("   · " + String(v.name || "?") + "  "
+        + (v.at ? new Date(v.at).toLocaleTimeString("vi-VN") : ""), "i");
+    }
+    if (!docs.length) log("   (trống — chưa ai ghi)", "i");
+  } catch (e) {
+    log("ĐỌC THẤT BẠI — " + ((e && (e.code || e.message)) || "không rõ"), "e");
+  }
+  $("bRead").disabled = false;
+};
+
+$("bClear").onclick = () => { $("log").innerHTML = ""; };
+</script>

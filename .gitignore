@@ -1,2 +1,6 @@
 node_modules/
 .env
+tools/sim.mjs
+tools/sim_t.mjs
+tools/chk*.mjs
+tools/probe.js
