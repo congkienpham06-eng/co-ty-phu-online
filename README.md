@@ -1,65 +1,111 @@
 # Cờ Tỷ Phú Đòn Bẩy — chơi online
 
-Không dùng thư viện ngoài. Chỉ cần Node 18+.
+Server Node thuần, **không phụ thuộc thư viện nào**. Không cần `npm install`.
+Chỉ cần Node 18+.
 
-## Chạy trên máy mình
+---
+
+## Bước 1 — chạy server
 
 ```
 node server.js
 ```
 
-Mở `http://localhost:3000`. Muốn thử nhiều người thì mở thêm tab ẩn danh —
-mỗi tab là một người chơi khác nhau.
+Mở `http://localhost:3000`. Thử nhiều người bằng cách mở thêm **tab ẩn danh** —
+mỗi tab là một người chơi khác.
 
-Chơi với người cùng WiFi (cùng nhà): xem IP máy bằng `ipconfig`,
-rồi họ mở `http://192.168.1.x:3000`.
+Mở trang là tự sinh mã phòng 4 ký tự vào URL (`?room=ABCD`).
+Bấm **Chép link** trong sảnh chờ rồi gửi cho bạn bè.
 
-## Deploy để chơi khác mạng (khác nhà)
+---
 
-### Render (miễn phí, không cần thẻ)
+## Bước 2 — cho bạn bè vào được
+
+### Cách A: cùng WiFi (cùng nhà) — không cần gì thêm
+
+Xem IP máy bằng `ipconfig`, bạn bè mở `http://192.168.1.x:3000`.
+
+### Cách B: khác nhà — Cloudflare Tunnel (đơn giản nhất)
+
+Không cần GitHub, không cần tài khoản, không cần deploy, không ngủ.
+
+```
+winget install Cloudflare.cloudflared
+cloudflared tunnel --url http://localhost:3000
+```
+
+Nó in ra một địa chỉ kiểu `https://abc-def-ghi.trycloudflare.com`.
+Gửi địa chỉ đó cho bạn bè — ai ở đâu, mạng nào cũng vào được. Có HTTPS sẵn.
+
+**Đổi lại:** chỉ sống khi máy bạn bật và lệnh `cloudflared` còn chạy, và
+mỗi lần chạy lại thì địa chỉ đổi. Phù hợp để hẹn nhau chơi một buổi.
+
+### Cách C: khác nhà, địa chỉ cố định — Render (miễn phí)
 
 1. Đẩy thư mục này lên một repo GitHub
 2. Vào https://render.com, đăng nhập bằng GitHub
 3. **New** → **Web Service** → chọn repo
-4. Điền:
-   - Runtime: **Node**
-   - Build Command: *(để trống)*
-   - Start Command: `node server.js`
-   - Instance Type: **Free**
+4. Runtime **Node** · Build Command **để trống** · Start Command `node server.js`
+   · Instance Type **Free**
 5. **Create Web Service**
 
-Xong, bạn có địa chỉ kiểu `https://co-ty-phu.onrender.com` — **không phải mua tên miền**.
-Gửi link đó cho bạn bè, ai ở đâu cũng vào được.
+Được địa chỉ cố định kiểu `https://co-ty-phu.onrender.com`.
+**Không phải mua tên miền** — tên miền con là miễn phí.
 
-**Lưu ý gói Free:** server tự ngủ sau ~15 phút không ai dùng. Người đầu tiên mở
-link phải chờ **30–60 giây** để nó thức. Sau đó chơi bình thường.
-Mẹo: trước khi hẹn nhau chơi, mở link trước một phút.
+**Đổi lại:** gói Free **ngủ sau ~15 phút** không ai dùng; người đầu tiên mở
+link phải chờ **30–60 giây** cho nó thức. Mẹo: mở link trước khi hẹn nhau một phút.
 
 ### Chỗ khác
 
-Code là Node thuần nên chạy được ở bất cứ đâu nhận `PORT` từ biến môi trường:
-Railway, Fly.io, Koyeb, hoặc VPS. Chỉ cần `node server.js`.
+Code là Node thuần, chạy được ở bất cứ đâu nhận `PORT` từ biến môi trường:
+Railway, Fly.io, Koyeb, VPS. Chỉ cần `node server.js`.
 
-## Phòng chơi
-
-Mở trang là tự sinh mã phòng 4 ký tự và ghi vào URL (`?room=ABCD`).
-Gửi **nguyên cái link đó** cho bạn bè để vào đúng phòng.
-Mỗi mã là một bàn cờ riêng, nhiều nhóm chơi song song không ảnh hưởng nhau.
+---
 
 ## Giao thức
 
-- `GET  /api/events?room=X` — SSE, server đẩy trạng thái phòng xuống
-- `POST /api/join`   — vào ghế (tên, màu, kiểu quân)
-- `POST /api/leave`  — rời ghế
-- `POST /api/start`  — chủ phòng bắt đầu ván
-- `POST /api/state`  — đẩy bàn cờ sau một lượt (server kiểm đúng lượt mới nhận)
-- `POST /api/lobby`  — chủ phòng mở ván mới
+| Route | Việc |
+|---|---|
+| `GET /api/room?room=X&since=N` | long-poll: trả ngay nếu có gì mới, không thì treo 25s |
+| `POST /api/join` | vào ghế (tên, màu, kiểu quân) |
+| `POST /api/leave` | rời ghế |
+| `POST /api/start` | chủ phòng bắt đầu ván |
+| `POST /api/state` | đẩy bàn cờ sau một lượt |
+| `POST /api/lobby` | chủ phòng mở ván mới |
 
-Không dùng WebSocket: game đánh theo lượt nên tần suất tin thấp, mà
-`EventSource` lại tự kết nối lại khi mạng rớt.
+**Vì sao long-poll mà không phải SSE hay WebSocket?**
+Lúc đầu dùng SSE, nhưng đo thực tế thì **Cloudflare Tunnel đệm luồng SSE lại** —
+kết nối mở được (HTTP 200, content-type đúng) mà dữ liệu không bao giờ tới, kể cả
+sau khi đã gửi 2KB đệm đầu và đặt `x-accel-buffering: no`. Long-poll là
+request/response thường nên **không proxy nào đệm được**. Đo qua đường hầm:
+cập nhật tới sau **0,38 giây** — game đánh theo lượt thì không cần hơn.
+
+WebSocket cũng chạy được nhưng phải tự viết logic kết nối lại, và thêm thư viện.
+
+---
+
+## Server kiểm gì
+
+- **Đúng lượt**: ai đẩy bàn cờ lên mà chưa đến lượt thì bị trả `403`
+- **Chủ phòng**: chỉ người vào ghế đầu tiên mới bắt đầu ván / mở ván mới được
+- **Vào ghế**: ván đang chạy thì từ chối; trùng màu/kiểu thì tự đổi sang cái trống
+- **Gói quá lớn**: trên 400 KB thì ngắt
+- **Đường dẫn**: chặn `../` để không đọc được file ngoài `public/`
+
+---
 
 ## Giới hạn đã biết
 
-- Trạng thái phòng giữ trong RAM. Server khởi động lại là mất ván đang chơi.
-- Mỗi lượt do máy người chơi tính rồi đẩy lên; server chỉ kiểm **đúng lượt**,
-  không kiểm từng nước. Chơi với bạn bè thì đủ.
+- Trạng thái phòng giữ trong **RAM**. Server khởi động lại là mất ván đang chơi.
+- Mỗi lượt do **máy người chơi** tính rồi đẩy lên; server chỉ kiểm đúng lượt,
+  không kiểm từng nước. Chơi với bạn bè thì đủ; muốn chống gian lận thật thì
+  phải đưa cả engine lên server.
+- Phòng không ai dùng 3 tiếng thì bị xoá.
+
+---
+
+## Test
+
+```
+node test_srv.cjs      # 16 phép kiểm trên server thật đang chạy
+```

@@ -1,11 +1,14 @@
 /* ===================================================================
    Cờ Tỷ Phú Đòn Bẩy — server phòng chơi
    KHÔNG dùng thư viện ngoài: chỉ module có sẵn của Node.
-   Vì vậy không cần npm install, deploy chỗ nào cũng chạy.
+   Không cần npm install, deploy chỗ nào cũng chạy.
 
-   Giao thức: SSE để server đẩy xuống + POST để client gửi lên.
-   Game đánh theo lượt nên tần suất tin thấp, SSE là đủ và
-   EventSource tự kết nối lại khi mạng rớt — WebSocket là quá mức.
+   Giao thức: LONG-POLLING + POST.
+   Ban đầu dùng SSE, nhưng đo thực tế thì Cloudflare Tunnel đệm luồng
+   lại — SSE mở được (HTTP 200) mà dữ liệu không bao giờ tới, kể cả khi
+   đã gửi 2KB đệm đầu và đặt x-accel-buffering. Long-poll là
+   request/response thường nên không proxy nào đệm được, vẫn cập nhật
+   gần như tức thì, mà game đánh theo lượt thì không cần hơn.
    =================================================================== */
 const http = require("http");
 const fs = require("fs");
@@ -14,36 +17,41 @@ const path = require("path");
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, "public");
 const ROOM_TTL = 1000 * 60 * 60 * 3;   // phòng im 3 tiếng thì xoá
-const MAX_SNAP = 400 * 1024;           // chặn gói quá lớn
+const MAX_BODY = 400 * 1024;           // chặn gói quá lớn
+const POLL_MS = 25000;                 // treo long-poll tối đa 25s
 
-/** rooms: code -> { phase, seats[], snap, seq, at, clients:Set<res> } */
+/** rooms: code -> { phase, seats[], snap, seq, rev, at, waiters[] }
+    seq = phiên bản BÀN CỜ   |   rev = phiên bản MỌI THỨ (kể cả ghế) */
 const rooms = new Map();
 
 const now = () => Date.now();
 function getRoom(code, make) {
   let r = rooms.get(code);
   if (!r && make) {
-    r = { phase: "lobby", seats: [], snap: null, seq: 0, at: now(), clients: new Set() };
+    r = { phase: "lobby", seats: [], snap: null, seq: 0, rev: 1, at: now(), waiters: [] };
     rooms.set(code, r);
   }
   if (r) r.at = now();
   return r;
 }
-/** chỉ gửi phần client cần, không gửi tập clients */
-const pub = r => ({ phase: r.phase, seats: r.seats, snap: r.snap, seq: r.seq });
+const pub = r => ({ phase: r.phase, seats: r.seats, snap: r.snap, seq: r.seq, rev: r.rev });
 
-function broadcast(code) {
+/** có thay đổi: tăng rev rồi trả lời ngay cho mọi client đang treo */
+function bump(code) {
   const r = rooms.get(code);
   if (!r) return;
-  const msg = "data: " + JSON.stringify(pub(r)) + "\n\n";
-  for (const res of [...r.clients]) {
-    try { res.write(msg); } catch (_) { r.clients.delete(res); }
+  r.rev++;
+  const body = JSON.stringify(pub(r));
+  const list = r.waiters; r.waiters = [];
+  for (const w of list) {
+    clearTimeout(w.timer);
+    try { json(w.res, 200, body, true); } catch (_) {}
   }
 }
 
 /* ---------- tiện ích HTTP ---------- */
-function json(res, code, body) {
-  const s = JSON.stringify(body);
+function json(res, code, body, raw) {
+  const s = raw ? body : JSON.stringify(body);
   res.writeHead(code, {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
@@ -56,7 +64,7 @@ function readBody(req, cb) {
   const parts = [];
   req.on("data", c => {
     n += c.length;
-    if (n > MAX_SNAP) { req.destroy(); return; }
+    if (n > MAX_BODY) { req.destroy(); return; }
     parts.push(c);
   });
   req.on("end", () => {
@@ -91,9 +99,9 @@ function serveStatic(req, res, urlPath) {
     chặn được kiểu gian lận dễ nhất: đi khi chưa đến lượt mình. */
 function mayPush(r, cid) {
   if (r.phase !== "playing") return false;
-  if (!r.snap) return true;                       // gói đầu tiên của ván
+  if (!r.snap) return true;                       // gói đầu của ván
   const seat = r.seats[r.snap.cur];
-  if (!seat) return true;                         // ghế trống (đã phá sản) thì ai cũng đẩy được
+  if (!seat) return true;                         // ghế trống (đã phá sản)
   return seat.cid === cid;
 }
 const isHost = (r, cid) => r.seats.length > 0 && r.seats[0].cid === cid;
@@ -112,24 +120,23 @@ const server = http.createServer((req, res) => {
 
   if (p === "/api/ping") return json(res, 200, { ok: true, rooms: rooms.size });
 
-  /* --- SSE: server đẩy trạng thái phòng xuống --- */
-  if (p === "/api/events") {
+  /* --- long-poll: trả ngay nếu có gì mới, không thì treo tối đa 25s --- */
+  if (p === "/api/room") {
     const code = (u.searchParams.get("room") || "").toUpperCase().slice(0, 6);
     if (!code) return json(res, 400, { error: "thiếu mã phòng" });
+    const since = Number(u.searchParams.get("since"));
     const r = getRoom(code, true);
-    res.writeHead(200, {
-      "content-type": "text/event-stream; charset=utf-8",
-      "cache-control": "no-cache, no-transform",
-      connection: "keep-alive",
-      "x-accel-buffering": "no",          // tránh proxy đệm lại
-      "access-control-allow-origin": "*",
+    if (!Number.isFinite(since) || r.rev > since) return json(res, 200, pub(r));
+    const w = { res, timer: null };
+    w.timer = setTimeout(() => {
+      r.waiters = r.waiters.filter(x => x !== w);
+      try { json(res, 200, { rev: r.rev, idle: true }); } catch (_) {}
+    }, POLL_MS);
+    r.waiters.push(w);
+    req.on("close", () => {
+      clearTimeout(w.timer);
+      r.waiters = r.waiters.filter(x => x !== w);
     });
-    res.write("retry: 2000\n\n");
-    res.write("data: " + JSON.stringify(pub(r)) + "\n\n");
-    r.clients.add(res);
-    // nhịp giữ kết nối: nhiều proxy cắt kết nối im quá 30-60s
-    const beat = setInterval(() => { try { res.write(": ping\n\n"); } catch (_) {} }, 20000);
-    req.on("close", () => { clearInterval(beat); r.clients.delete(res); });
     return;
   }
 
@@ -160,7 +167,7 @@ const server = http.createServer((req, res) => {
         if (r.seats.length >= 8) return json(res, 409, { error: "phòng đã đủ 8 người" });
         r.seats.push({ cid, name, color, shape });
       }
-      broadcast(code);
+      bump(code);
       return json(res, 200, { ok: true, seat: r.seats.findIndex(s => s.cid === cid) });
     }
 
@@ -168,7 +175,7 @@ const server = http.createServer((req, res) => {
     if (p === "/api/leave") {
       if (r.phase !== "lobby") return json(res, 409, { error: "ván đang chạy" });
       r.seats = r.seats.filter(s => s.cid !== cid);
-      broadcast(code);
+      bump(code);
       return json(res, 200, { ok: true });
     }
 
@@ -178,7 +185,7 @@ const server = http.createServer((req, res) => {
       if (r.seats.length < 2) return json(res, 409, { error: "cần ít nhất 2 người" });
       if (!body.snap) return json(res, 400, { error: "thiếu bàn cờ ban đầu" });
       r.phase = "playing"; r.snap = body.snap; r.seq = 1;
-      broadcast(code);
+      bump(code);
       return json(res, 200, { ok: true });
     }
 
@@ -187,7 +194,7 @@ const server = http.createServer((req, res) => {
       if (!mayPush(r, cid)) return json(res, 403, { error: "chưa đến lượt bạn" });
       if (!body.snap) return json(res, 400, { error: "thiếu bàn cờ" });
       r.snap = body.snap; r.seq = (r.seq || 0) + 1;
-      broadcast(code);
+      bump(code);
       return json(res, 200, { ok: true, seq: r.seq });
     }
 
@@ -195,7 +202,7 @@ const server = http.createServer((req, res) => {
     if (p === "/api/lobby") {
       if (!isHost(r, cid)) return json(res, 403, { error: "chỉ chủ phòng mở ván mới được" });
       r.phase = "lobby"; r.snap = null; r.seq = 0;
-      broadcast(code);
+      bump(code);
       return json(res, 200, { ok: true });
     }
 
@@ -206,7 +213,7 @@ const server = http.createServer((req, res) => {
 /* dọn phòng cũ để không rò bộ nhớ */
 setInterval(() => {
   for (const [code, r] of rooms)
-    if (!r.clients.size && now() - r.at > ROOM_TTL) rooms.delete(code);
+    if (!r.waiters.length && now() - r.at > ROOM_TTL) rooms.delete(code);
 }, 1000 * 60 * 10);
 
 server.listen(PORT, () => {

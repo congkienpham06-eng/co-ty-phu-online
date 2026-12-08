@@ -2649,10 +2649,9 @@ function openRules(){
    Cùng giao diện hàm với bản chạy trên artifact, nên phần game bên dưới
    không biết nó đang nói chuyện với db hay với server của mình.
 
-   SSE để nhận, POST để gửi. Không WebSocket: game đánh theo lượt nên
-   tần suất tin thấp, mà EventSource lại tự kết nối lại khi mạng rớt. */
+   Long-poll để nhận, POST để gửi. */
 const NET = (() => {
-  let cid = null, es = null, onRoom = () => {}, onSeats = () => {};
+  let cid = null, onRoom = () => {}, onSeats = () => {};
   let room = "", lastErr = "", mySeatIdx = -1;
   let writing = Promise.resolve();
 
@@ -2707,23 +2706,40 @@ const NET = (() => {
     return writing;
   }
 
+  /* Long-poll thay cho SSE: đo thực tế thì Cloudflare Tunnel đệm luồng SSE
+     lại, mở được mà dữ liệu không tới. Long-poll là request/response thường
+     nên xuyên được mọi proxy, mà vẫn gần như tức thì. */
+  let polling = false, rev = -1, backoff = 1000;
   function subscribe(roomFn, seatsFn){
     onRoom = roomFn || onRoom;
     onSeats = seatsFn || onSeats;
-    if(es) return;
-    es = new EventSource("/api/events?room=" + encodeURIComponent(room));
-    es.onmessage = ev => {
-      let d = null;
-      try{ d = JSON.parse(ev.data); }catch(_){ return; }
-      if(!d) return;
-      // ghế của server là mảng liền; chuyển sang dạng có .slot và .uid
-      const seats = (d.seats || []).map((s,i) => ({ slot:i, uid:s.cid, name:s.name,
-                                                    color:s.color, shape:s.shape }));
-      onSeats(seats, null);
-      onRoom({ phase: d.phase, seats, snap: d.snap, seq: d.seq }, null);
-    };
-    // EventSource tự thử lại; chỉ ghi nhận để hiện trạng thái
-    es.onerror = () => { lastErr = "đang kết nối lại…"; onSeats(seatList, null); };
+    if(polling) return;
+    polling = true;
+    loop();
+  }
+  async function loop(){
+    while(polling){
+      try{
+        const r = await fetch("/api/room?room=" + encodeURIComponent(room)
+                              + "&since=" + rev, {cache:"no-store"});
+        if(!r.ok){ throw new Error("HTTP " + r.status); }
+        const d = await r.json();
+        backoff = 1000; lastErr = "";
+        if(d && typeof d.rev === "number") rev = d.rev;
+        if(d && !d.idle){
+          // ghế của server là mảng liền; đổi sang dạng có .slot và .uid
+          const seats = (d.seats || []).map((s,i) => ({ slot:i, uid:s.cid, name:s.name,
+                                                        color:s.color, shape:s.shape }));
+          onSeats(seats, null);
+          onRoom({ phase: d.phase, seats, snap: d.snap, seq: d.seq }, null);
+        }
+      }catch(e){
+        lastErr = "mất kết nối, đang thử lại…";
+        try{ onSeats(seatList, null); }catch(_){}
+        await new Promise(r => setTimeout(r, backoff));
+        backoff = Math.min(backoff * 2, 8000);     // lùi dần, đừng dội server
+      }
+    }
   }
 
   const claimSeat = (i, info) => post("join", { name:info.name, color:info.color, shape:info.shape });
@@ -2737,7 +2753,7 @@ const NET = (() => {
     init, claimSeat, releaseSeat, push, subscribe,
     get uid(){ return cid; },
     get suggestedName(){ try{ return localStorage.getItem("ctp-name") || ""; }catch(_){ return ""; } },
-    get ready(){ return !!cid && !!es || !!cid; },
+    get ready(){ return !!cid; },
     get lastError(){ return lastErr; },
     get room(){ return room; },
     rememberName(n){ try{ localStorage.setItem("ctp-name", n); }catch(_){} },
