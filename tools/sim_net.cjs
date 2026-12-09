@@ -86,6 +86,16 @@ function fakeCtx() {
       return { data: [p(0), p(2), p(4), 255] }; } };
   return c;
 }
+/* esc() thoát HTML bằng cách set textContent rồi đọc innerHTML của một
+   <span>. Phần tử giả trả innerHTML rỗng nên MỌI tên người chơi đi qua esc()
+   thành chuỗi trắng — lỗi của harness, không phải của code. */
+const spanEl = () => ({ _t: "",
+  set textContent(v){ this._t = String(v == null ? "" : v); },
+  get textContent(){ return this._t; },
+  get innerHTML(){ return this._t.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;"); },
+  set innerHTML(v){ this._t = String(v); },
+});
 function makeEnv(uid, name) {
   const els = {};
   const mk = id => {
@@ -113,9 +123,11 @@ function makeEnv(uid, name) {
   const doc = {
     documentElement: {},
     createElement: t => (t === "canvas"
-      ? { width: 300, height: 150, getContext: () => fakeCtx() } : mk("tmp")),
+      ? { width: 300, height: 150, getContext: () => fakeCtx() }
+      : t === "span" ? spanEl() : mk("tmp")),
     getElementById: id => (els[id] = els[id] || mk(id)),
-    addEventListener(){}, querySelectorAll: () => [], activeElement: null,
+    addEventListener(){}, removeEventListener(){},
+    querySelectorAll: () => [], activeElement: null,
     fonts: { ready: { then(){} } },
   };
   const win = { innerWidth: 1400, innerHeight: 900, devicePixelRatio: 1,
@@ -136,7 +148,8 @@ module.exports={
   get myId(){return myId}, trimState, amSpectator, pushState,
   get lobbyHtml(){return document.getElementById("lobby").innerHTML},
   setPick:(c,h,n)=>{pick={color:c,shape:h,name:n}},
-  takeTurn, nextTurn, renderBar,
+  takeTurn, nextTurn, renderBar, B3, newMatch, amHost,
+  auction, aucSan, aucHan, get auc(){return S.auc},
   get hint(){return document.getElementById("hint").innerHTML},
 };`;
 function makeClient(store, uid, name) {
@@ -233,10 +246,14 @@ setTimeout(() => { console.log("  !! TEST TREO - co phep kiem cho click ma khong
 
   await T("chỉ người đến lượt bấm được, người kia bị chặn", () => {
     A.renderBar(); B.renderBar();
-    const ad = A.env.els.btnRoll.disabled, bd = B.env.els.btnRoll.disabled;
-    if (ad) throw new Error("A đến lượt mà bị chặn");
-    if (!bd) throw new Error("B không đến lượt mà vẫn bấm được");
-    if (!/Lượt của/.test(B.hint)) throw new Error("B không thấy nhắc chờ: " + B.hint);
+    // Thứ tự lượt bốc NGẪU NHIÊN lúc bắt đầu ván, nên đừng giả định A đi
+    // trước chỉ vì A vào phòng trước. Hỏi state xem ai đang tới lượt.
+    const [co, khong] = A.S.cur === A.myId ? [A, B] : [B, A];
+    // Không còn nút "Tung xúc xắc": xúc xắc trên bàn là nút, renderBar() bật
+    // tắt nó qua B3.armDice(). Kiểm đúng đường dây đó.
+    if (!co.B3.diceReady) throw new Error("người đến lượt mà xúc xắc không bấm được");
+    if (khong.B3.diceReady) throw new Error("người chưa tới lượt mà xúc xắc vẫn bấm được");
+    if (!/Lượt của/.test(khong.hint)) throw new Error("không thấy nhắc chờ: " + khong.hint);
   });
 
   await T("A đổi bàn cờ rồi đẩy lên, B nhận được", async () => {
@@ -255,8 +272,8 @@ setTimeout(() => { console.log("  !! TEST TREO - co phep kiem cho click ma khong
 
   await T("tới lượt B thì B bấm được, A bị chặn", () => {
     A.renderBar(); B.renderBar();
-    if (!A.env.els.btnRoll.disabled) throw new Error("A hết lượt mà vẫn bấm được");
-    if (B.env.els.btnRoll.disabled) throw new Error("B đến lượt mà bị chặn");
+    if (A.B3.diceReady) throw new Error("A hết lượt mà vẫn bấm được");
+    if (!B.B3.diceReady) throw new Error("B đến lượt mà bị chặn");
   });
 
   await T("người vào sau khi ván đã chạy thì chỉ được xem", async () => {
@@ -264,7 +281,7 @@ setTimeout(() => { console.log("  !! TEST TREO - co phep kiem cho click ma khong
     await E2.NET.init(); E2.setMode("online"); await tick(60);
     if (!E2.amSpectator()) throw new Error("đáng ra phải là người xem");
     E2.renderBar();
-    if (!E2.env.els.btnRoll.disabled) throw new Error("người xem vẫn bấm được");
+    if (E2.B3.diceReady) throw new Error("người xem vẫn bấm được");
     if (!/xem/.test(E2.hint)) throw new Error("không báo đang xem: " + E2.hint);
   });
 
@@ -277,11 +294,210 @@ setTimeout(() => { console.log("  !! TEST TREO - co phep kiem cho click ma khong
       + (sent / 1024).toFixed(1) + " KB)");
   });
 
+  /* Lỗi đã gặp khi chơi thật: bấm "Game mới" giữa ván online thì chủ phòng tự
+     biến thành "Bạn + 2 bot", những người khác mất hẳn khỏi bàn (máy họ vẫn giữ
+     ván cũ nên trông vẫn bình thường). Nguyên nhân: newGame() dựng ván
+     chơi-với-bot ngay trên state đang dùng chung. */
+  /* Thanh dưới bàn cờ phải cho MỌI MÁY biết ai bốc trúng thẻ gì. Trước đây
+     nội dung thẻ chỉ hiện trên máy người bốc, máy khác chỉ thấy trong nhật ký. */
+  await T("ai bốc thẻ gì thì máy khác cũng đọc được ở thanh dưới", async () => {
+    // nội dung có <strong> như thẻ thật: thanh dưới phải hiện chữ đã lột,
+    // không phải nguyên cái thẻ HTML
+    A.S.notice = { d: "Khí Vận", who: "Kiên", m: "Trả mỗi người <strong>50$</strong>" };
+    A.pushState();
+    await tick(250);
+    if (!B.S.notice) throw new Error("B không nhận được thông báo");
+    // state mang chuỗi GỐC còn thẻ HTML; lột là việc của lúc vẽ, không phải
+    // của state — nhật ký vẫn cần thẻ đó để in đậm
+    if (!/Trả mỗi người/.test(B.S.notice.m))
+      throw new Error("B nhận nội dung khác: " + B.S.notice.m);
+    B.renderAll();
+    const bar = B.env.els.cardbar, txt = B.env.els.cbText;
+    if (bar.hidden !== false) throw new Error("thanh dưới vẫn ẩn ở máy B");
+    if (!/Kiên/.test(txt.textContent) || !/50\$/.test(txt.textContent))
+      throw new Error("thanh dưới ghi: " + txt.textContent);
+    if (/[<>]/.test(txt.textContent))
+      throw new Error("thẻ HTML lọt ra cho người chơi đọc: " + txt.textContent);
+  });
+
+  await T("bảng giữa báo đến lượt ai, cả ở máy người không đến lượt", () => {
+    B.S.cur = 0;                       // B ngồi ghế 1 nên đây là lượt người khác
+    B.renderAll();
+    const bar = B.env.els.turnbar, txt = B.env.els.tbText;
+    if (bar.hidden !== false) throw new Error("bảng đến lượt đang bị ẩn");
+    if (!/Đến lượt/.test(txt.innerHTML))
+      throw new Error("bảng không ghi 'Đến lượt': " + txt.innerHTML);
+    if (!new RegExp(B.S.players[0].name).test(txt.innerHTML))
+      throw new Error("không nêu tên người đến lượt: " + txt.innerHTML);
+    // và không còn nhắc trùng ở góc phải bảng cân đối nữa
+    if (/lượt bạn|chờ /.test(B.env.els.bsTurn.textContent || ""))
+      throw new Error("góc phải vẫn nhắc lượt: " + B.env.els.bsTurn.textContent);
+  });
+
+  await T("người không phải chủ phòng bấm Game mới thì không phá được ván", async () => {
+    if (A.amHost() !== true) throw new Error("A giữ ghế 0 nên phải là chủ phòng");
+    if (B.amHost() !== false) throw new Error("B không được là chủ phòng");
+    const nB = B.S.players.length;
+    await B.newMatch();
+    await tick(120);
+    if (B.roomDoc.phase !== "playing")
+      throw new Error("người thường huỷ được ván: pha " + B.roomDoc.phase);
+    if (B.S.players.some(p => p.bot))
+      throw new Error("state của B bị thay bằng ván có bot");
+    if (B.S.players.length !== nB)
+      throw new Error("số người đổi từ " + nB + " thành " + B.S.players.length);
+  });
+
+  await T("chủ phòng bấm Game mới: cả phòng về sảnh, không thành ván bot", async () => {
+    const nA = A.S.players.length;
+    await A.newMatch();
+    await tick(250);
+    if (A.roomDoc.phase !== "lobby") throw new Error("phòng vẫn ở pha " + A.roomDoc.phase);
+    if (B.roomDoc.phase !== "lobby") throw new Error("B chưa về sảnh");
+    if (A.S.players.some(p => p.bot)) throw new Error("state bị thay bằng ván có bot");
+    if (A.S.players.length !== nA)
+      throw new Error("số người đổi từ " + nA + " thành " + A.S.players.length);
+  });
+
   await T("về sảnh: mọi người thoát ván", async () => {
     await A.NET.push({ phase: "lobby", seats: [], seq: 0, at: Date.now() });
     await tick(60);
     if (B.roomDoc.phase !== "lobby") throw new Error("B chưa về sảnh");
     if (B.amSpectator()) throw new Error("B vẫn bị coi là người xem");
+  });
+
+  await T("số xúc xắc chọn ở sảnh chờ, chỉ chủ phòng đổi được", async () => {
+    // đang ở pha sảnh sau khi về lobby
+    // Chỉ vào ghế khi CHƯA có ghế: joinSeat() lấy ghế trống đầu tiên mà không
+    // hỏi mình đã ngồi chưa. Giao diện thật ẩn nút "Vào ghế" khi đã có ghế nên
+    // không xảy ra, nhưng test gọi thẳng hàm thì ngồi hai lần.
+    const daNgoi = (c, uid) => c.seatList.some(x => x && x.uid === uid);
+    if(!daNgoi(A, "uid-A")){ A.setPick(0, 0, "Kiên"); await A.joinSeat(); await tick(60); }
+    if(!daNgoi(B, "uid-B")){ B.setPick(1, 1, "Minh"); await B.joinSeat(); await tick(60); }
+    if (!/Số xúc xắc/.test(A.lobbyHtml))
+      throw new Error("sảnh của chủ phòng không có ô chọn số xúc xắc");
+    if (!/data-dice="1"/.test(A.lobbyHtml))
+      throw new Error("chủ phòng không có nút đổi số xúc xắc");
+    if (!/lobRounds/.test(A.lobbyHtml))
+      throw new Error("chủ phòng không có ô chọn số vòng");
+    if (/lobRounds/.test(B.lobbyHtml))
+      throw new Error("người thường cũng đổi được số vòng");
+    if (/data-dice="1"/.test(B.lobbyHtml))
+      throw new Error("người thường cũng đổi được số xúc xắc");
+    if (!/Chủ phòng chọn/.test(B.lobbyHtml))
+      throw new Error("người thường không được nói ai chọn: " + B.lobbyHtml.slice(0, 120));
+    // chọn quân phải là bóng quân thật, không phải ký tự ▮▲●■ như trước
+    const sv = (A.lobbyHtml.match(/class="pawn-ic"/g) || []).length;
+    if (sv < 8) throw new Error("sảnh chờ chỉ có " + sv + " bóng quân, cần ít nhất 8");
+    if (/[▮▲●■◆◇◎⬟]/.test(A.lobbyHtml))
+      throw new Error("sảnh chờ còn ký tự cũ, không phải hình quân thật");
+  });
+
+  /* Bot trong ván online. Thứ tự "người thật trước, bot sau" là bắt buộc:
+     `myId` lấy theo chỉ số ghế, và server chỉ nhận lệnh đẩy của người giữ ghế
+     `snap.cur` — bot xếp sau nên chỉ số của nó vượt mảng ghế, `mayPush` gặp
+     ghế không tồn tại thì cho qua, nhờ vậy máy đang chạy lượt bot đẩy được. */
+  await T("chủ phòng thêm bot vào ván, người thật đứng trước bot", async () => {
+    if (!/lobBots/.test(A.lobbyHtml)) throw new Error("chủ phòng không thấy ô thêm bot");
+    if (/lobBots/.test(B.lobbyHtml)) throw new Error("người thường cũng đổi được số bot");
+
+    A.env.els.lobBots.onchange({ target: { value: "2" } });
+    await A.startMatch();
+    await tick(250);
+
+    const nguoi = A.seatList.filter(Boolean).length;
+    const ps = A.S.players;
+    if (ps.length !== nguoi + 2)
+      throw new Error("ván có " + ps.length + " người, cần " + nguoi + " thật + 2 bot");
+    if (ps.slice(0, nguoi).some(p => p.bot))
+      throw new Error("người thật bị đánh dấu là bot");
+    if (!ps.slice(nguoi).every(p => p.bot))
+      throw new Error("bot xếp không đúng chỗ — phải nằm SAU hết người thật");
+
+    const mau = new Set(ps.map(p => p.cv)), kieu = new Set(ps.map(p => p.shape));
+    if (mau.size !== ps.length) throw new Error("bot trùng màu quân với người thật");
+    if (kieu.size !== ps.length) throw new Error("bot trùng kiểu quân với người thật");
+
+    // máy bên kia nhận được, và vẫn biết mình là ai chứ không trỏ nhầm vào bot
+    if (B.S.players.length !== ps.length)
+      throw new Error("B thấy " + B.S.players.length + " người, A thấy " + ps.length);
+    const ghe = B.seatList.findIndex(x => x && x.uid === "uid-B");
+    if (B.myId !== ghe) throw new Error("B.myId = " + B.myId + ", ghế thật là " + ghe);
+    if (B.S.players[B.myId].bot) throw new Error("B bị trỏ vào một con bot");
+    if (B.amSpectator()) throw new Error("B thành người xem dù đang giữ ghế");
+  });
+
+  /* Đấu giá với người chơi ở MÁY KHÁC. Đây là lý do phiên đấu giá phải là máy
+     trạng thái nằm trong S chứ không phải một vòng lặp await trên một máy:
+     phiên cần ý kiến cả bàn, mà mỗi người ngồi một máy.
+
+     Luồng: A (chủ đất, trọng tài) mở phiên và ĐỨNG CHỜ -> B nhận state, thấy
+     tới lượt mình, bảng ra giá bật lên -> B bấm, đẩy state -> A nhận được,
+     chạy tiếp và chốt sổ. */
+  await T("người chơi ở máy khác ra giá được, không chỉ ngồi xem", async () => {
+    const i = 6;                               // Cao Bằng, 100$
+    for (const C of [A, B]) {
+      C.S.props[i].own = 0;                    // A giữ đất
+      C.S.props[i].mortg = true;
+      C.S.props[i].aucN = 99;                  // quá hạn
+      C.S.props[i].aucTu = false;              // bị ép -> ngân hàng thu
+      C.S.players[0].cash = 500;
+      C.S.players[1].cash = 900;
+      // ván này có 2 bot (từ phép kiểm trước). Cho bot trắng tay để phiên chỉ
+      // còn B đấu — không thì bot nâng giá, B bị hỏi lần hai và test treo.
+      C.S.players.slice(2).forEach(q => { q.cash = 0; });
+    }
+    const san = A.aucSan(i);
+    const tienB = B.S.players[1].cash;
+
+    // takeTurn() giữ tham chiếu tới object người chơi trong S.players. Nếu
+    // state của B làm A thay cả S thì tham chiếu này thành đồ mồ côi: quân đi
+    // rồi lại về chỗ cũ, vòng sau xuất phát từ chỗ cũ. Giữ lại để kiểm.
+    const pRef = A.S.players[0];
+    pRef.pos = 11;                             // A đang ở Thái Nguyên
+
+    const xong = A.auction(i);                 // A mở phiên rồi chờ B
+    await tick(300);
+
+    if (!B.auc) throw new Error("B không nhận được phiên đấu giá");
+    if (B.auc.turn !== B.myId)
+      throw new Error("B không được mời ra giá (turn=" + B.auc.turn + ", myId=" + B.myId + ")");
+    const o = B.env.els.aBidR;
+    if (!o) throw new Error("máy B không mở bảng ra giá");
+
+    o.value = String(san + 20);                // B ra giá trên sàn
+    B.env.els.aBid.onclick();
+    await tick(400);
+
+    const ban = await xong;
+    if (!ban) throw new Error("B đã ra giá mà phiên vẫn coi như không ai mua");
+    if (A.S.props[i].own !== 1)
+      throw new Error("đất không về tay B (chủ mới = " + A.S.props[i].own + ")");
+    if (A.S.props[i].mortg) throw new Error("mua xong vẫn còn thế chấp");
+    const traRa = tienB - A.S.players[1].cash;
+    if (traRa !== san + 20) throw new Error("B trả " + traRa + "$, ra giá " + (san + 20) + "$");
+    if (A.S.auc) throw new Error("phiên chưa được dọn khỏi state");
+
+    // Tham chiếu cũ phải vẫn là object ĐANG nằm trong state
+    if (A.S.players[0] !== pRef)
+      throw new Error("state bị thay cả cụm — tham chiếu takeTurn() đang giữ thành đồ mồ côi");
+    pRef.pos = 7;                              // như step() dời quân sau khi tung
+    if (A.S.players[0].pos !== 7)
+      throw new Error("dời quân qua tham chiếu cũ mà state vẫn ở ô " +
+        A.S.players[0].pos + " — quân sẽ chạy rồi về chỗ cũ");
+  });
+
+  await T("Bảng theo dõi là cửa sổ nổi, mở sẵn và bật tắt được", () => {
+    const w = A.env.els.railwin;
+    if (w.hidden !== false) throw new Error("Bảng theo dõi không mở sẵn lúc vào game");
+    A.env.els.btnRail.onclick();
+    if (w.hidden !== true) throw new Error("bấm Ẩn bảng mà cửa sổ không ẩn");
+    A.env.els.btnRail.onclick();
+    if (w.hidden !== false) throw new Error("bấm lần nữa mà không hiện lại");
+    // ba bảng vẫn nằm trong đó và vẫn được vẽ
+    A.renderAll();
+    if (!A.env.els.bs.innerHTML) throw new Error("Bảng cân đối rỗng");
+    if (!A.env.els.stand.innerHTML) throw new Error("Xếp hạng rỗng");
   });
 
   await T("không có window.claude thì online tắt, local vẫn chạy", async () => {

@@ -4,7 +4,7 @@
 import io, os, re, sys
 
 SRC = "ty-phu-don-bay.html"
-OUT = os.path.join("srv", "public", "index.html")
+OUT = os.path.join("..", "public", "index.html")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 s = io.open(SRC, encoding="utf-8").read()
 

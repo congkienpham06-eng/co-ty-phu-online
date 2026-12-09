@@ -22,16 +22,30 @@ const mk=()=>new Proxy(function(){},{
   set(){return true},
   apply(){return mk()}
 });
-const document={getElementById:()=>mk(),createElement:()=>mk(),
-  addEventListener(){},querySelectorAll:()=>[],activeElement:null};
+// esc() thoat HTML bang cach set textContent roi doc innerHTML cua mot <span>.
+// Proxy khoan dung o day: noi chuoi voi proxy-cua-function la nem
+// "Cannot convert object to primitive value". Nen <span> tra ve do that.
+const spanEl=()=>({ _t:"",
+  set textContent(v){ this._t=String(v==null?"":v); },
+  get textContent(){ return this._t; },
+  get innerHTML(){ return this._t.replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;").replace(/"/g,"&quot;"); },
+  set innerHTML(v){ this._t=String(v); },
+});
+const document={getElementById:()=>mk(),
+  createElement:t=>(t==="span"?spanEl():mk()),
+  addEventListener(){},removeEventListener(){},
+  querySelectorAll:()=>[],activeElement:null};
 `;
 fs.writeFileSync("sim.mjs", stub+js+`
-export {S,newGame,takeTurn,nextTurn,alive,netWorth,leverage,rating,owned,debtTotal,assets,limit,BOARD,CFG};
+export {S,newGame,takeTurn,nextTurn,alive,netWorth,leverage,rating,owned,debtTotal,assets,limit,BOARD,CFG,CHANCE,CHEST,plain};
 export function getS(){return S;}
 let CAP="";
 export function getCapture(){return CAP;}
 export function tapModal(){ openModal=function(html,after){CAP=html; if(after) after();}; }
 export {openManage,openRules,offerBuy,doBorrow,doMortgage,doSell,buy,rentOf,canBuild,buildBlock,canSellHouse,bankrupt,humanRaise};
+export {aucTick,aucHan,aucSan,aucDen,auction,botBid,aucTruocLuot};
+export {PAWN,pawnSvg,SHAPE_NAMES,rollDice};
 export function setDiceMode(n){ DICE=n; S.dice=n; }
 export function setNPlayers(n){ NPLAYERS=n; }
 export function setBot(){S.players.forEach(p=>p.bot=true);}

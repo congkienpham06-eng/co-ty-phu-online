@@ -100,9 +100,17 @@ function serveStatic(req, res, urlPath) {
 function mayPush(r, cid) {
   if (r.phase !== "playing") return false;
   if (!r.snap) return true;                       // gói đầu của ván
-  const seat = r.seats[r.snap.cur];
-  if (!seat) return true;                         // ghế trống (đã phá sản)
-  return seat.cid === cid;
+  // Hai người được đẩy: người tới lượt ĐI, và — khi đang có phiên đấu giá —
+  // người tới lượt RA GIÁ. Thiếu vế sau thì người chơi ở máy khác không đấu
+  // giá được, chỉ ngồi xem bot tranh nhau.
+  const duoc = [r.snap.cur];
+  if (r.snap.auc && r.snap.auc.turn != null) duoc.push(r.snap.auc.turn);
+  for (const k of duoc) {
+    const seat = r.seats[k];
+    if (!seat) return true;                       // ghế trống (phá sản) hoặc bot
+    if (seat.cid === cid) return true;
+  }
+  return false;
 }
 const isHost = (r, cid) => r.seats.length > 0 && r.seats[0].cid === cid;
 

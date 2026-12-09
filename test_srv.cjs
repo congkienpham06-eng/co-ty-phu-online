@@ -54,8 +54,9 @@ let pass = 0, fail = 0;
 const T = async (n, fn) => { try { await fn(); console.log("  OK   " + n); pass++; }
   catch (e) { console.log("  FAIL " + n + " -> " + e.message); fail++; } };
 
-const fakeSnap = cur => ({ cur, round: 1, players: [{ id: 0, name: "A" }, { id: 1, name: "B" }],
-  props: [], log: [], phase: "roll" });
+const fakeSnap = (cur, auc) => ({ cur, round: 1,
+  players: [{ id: 0, name: "A" }, { id: 1, name: "B" }],
+  props: [], log: [], phase: "roll", auc: auc || null });
 
 (async () => {
   await tick(120);
@@ -135,6 +136,27 @@ const fakeSnap = cur => ({ cur, round: 1, players: [{ id: 0, name: "A" }, { id: 
     if (bad.status !== 403) throw new Error("A hết lượt mà vẫn đẩy được");
     const ok = await post("state", { room: "TEST", cid: "B", snap: fakeSnap(0) });
     if (ok.status !== 200) throw new Error("B đến lượt mà bị chặn: " + ok.body.error);
+  });
+
+  /* Đang có phiên đấu giá: người tới lượt RA GIÁ cũng phải đẩy được, không thì
+     người chơi ở máy khác chỉ ngồi xem bot tranh nhau. Người ngoài cuộc vẫn bị
+     chặn như thường. */
+  await T("đang đấu giá: người tới lượt ra giá đẩy được, dù chưa tới lượt đi", async () => {
+    // lượt đi của B (cur=1), nhưng tới lượt A ra giá
+    const dauGia = { i: 6, san: 55, best: 0, ai: null, turn: 0, bo: [], chu: 1, tu: false };
+    const r = await post("state", { room: "TEST", cid: "A", snap: fakeSnap(1, dauGia) });
+    if (r.status !== 200) throw new Error("A tới lượt ra giá mà bị chặn: " + r.body.error);
+  });
+
+  await T("đang đấu giá: người ngoài cuộc vẫn bị chặn", async () => {
+    // mayPush xét theo state ĐANG LƯU trên server, không phải gói đang gửi.
+    // Dựng state mà A nắm CẢ HAI vai (tới lượt đi và tới lượt ra giá), lúc đó
+    // B không còn cửa nào để được đẩy.
+    const dauGia = { i: 6, san: 55, best: 0, ai: null, turn: 0, bo: [], chu: 1, tu: false };
+    const a = await post("state", { room: "TEST", cid: "A", snap: fakeSnap(0, dauGia) });
+    if (a.status !== 200) throw new Error("A không dựng được state: " + a.body.error);
+    const r = await post("state", { room: "TEST", cid: "B", snap: fakeSnap(0, dauGia) });
+    if (r.status !== 403) throw new Error("status " + r.status + " — server không chặn!");
   });
 
   await T("vào ghế khi ván đang chạy thì bị từ chối", async () => {

@@ -23,6 +23,28 @@ async function T(name,fn,noHtml){
 }
 await T("Luật chơi", ()=>M.openRules());
 await T("Quản lý tài sản", ()=>M.openManage());
+// Mở được ngoài lượt (chỉ xem) — yêu cầu của chủ dự án. Nhưng mọi nút đổi
+// state phải khoá, vì server chỉ nhận lệnh đẩy của người đang đến lượt.
+await T("Quản lý tài sản mở ngoài lượt thì chỉ xem", ()=>{
+  const cur=S.cur; S.cur=1;                 // đang là lượt người khác
+  M.openManage();
+  S.cur=cur;
+  const h=M.getCapture()||"";
+  if(!/Ngoài lượt/.test(h)) throw new Error("không nói rõ là đang ngoài lượt");
+  const btns=h.match(/<button class="mini[^>]*>/g)||[];
+  if(!btns.length) throw new Error("không có nút nào để kiểm");
+  const open=btns.filter(b=>!/disabled/.test(b));
+  if(open.length) throw new Error(open.length+"/"+btns.length+
+    " nút vẫn bấm được ngoài lượt: "+open[0]);
+});
+await T("tới lượt mình thì các nút mở lại", ()=>{
+  S.cur=0;                      // thứ tự lượt ngẫu nhiên nên phải tự đặt về mình
+  M.openManage();
+  const h=M.getCapture()||"";
+  if(/Ngoài lượt/.test(h)) throw new Error("tới lượt rồi mà vẫn báo ngoài lượt");
+  const btns=h.match(/<button class="mini[^>]*>/g)||[];
+  if(!btns.some(b=>!/disabled/.test(b))) throw new Error("không nút nào bấm được");
+});
 await T("Huy động vốn — nợ người chơi (có tùy chọn hoãn)", ()=>{M.humanRaise(p,900,true,{creditor:1},"Minh");});
 await T("Huy động vốn — nợ ngân hàng (không hoãn)", ()=>{M.humanRaise(p,600,false,{},"ngân hàng");});
 await T("Mua đất trống", ()=>{M.offerBuy(p,11);});
@@ -50,5 +72,568 @@ await T("Phá sản: phá dỡ + đóng băng + giải phóng", async()=>{
   const fz=ps.filter(x=>x.frozen>S.turnNo);
   if(fz.length!==n) throw new Error("đóng băng "+fz.length+"/"+n+" ô");
   if(fz.some(x=>x.houses>0)) throw new Error("công trình chưa bị phá dỡ");
+}, true);
+/* Ra đôi thì KHÔNG tự tung tiếp — giữ pha "roll" để người chơi tự bấm vào
+   xúc xắc, kịp xây/bán ở ô vừa dừng. run.mjs chỉ chạy bot nên nhánh người
+   thật này không có ai phủ.
+
+   Ép Math.random để mỗi lần tung đều ra 5+5: đi 0 -> 10 (Thăm Tù) -> 20
+   (Bãi Đỗ Xe), hai ô đều vô sự nên không bảng nào mở ra chờ bấm. */
+await T("ra đôi thì dừng lại chờ người chơi bấm tung tiếp", async()=>{
+  const real=Math.random;
+  Math.random=()=>0.7;                  // 1+(0.7*6|0) = 5
+  try{
+    M.newGame();
+    const G=M.getS();                   // LẤY SAU newGame: nó gán lại S
+    G.cur=0; G.phase="roll"; G.players[0].bot=false; G.players[0].pos=0;
+
+    await M.takeTurn();
+    if(G.players[0].pos!==10) throw new Error("đi tới ô "+G.players[0].pos+", cần 10");
+    if(G.phase!=="roll") throw new Error("pha '"+G.phase+"' — phải giữ 'roll' để tung tiếp");
+    if(G.chain!==1) throw new Error("chain="+G.chain+", cần 1");
+
+    await M.takeTurn();
+    if(G.players[0].pos!==20) throw new Error("đi tới ô "+G.players[0].pos+", cần 20");
+    if(G.phase!=="roll") throw new Error("lần 2: pha '"+G.phase+"'");
+    if(G.chain!==2) throw new Error("chain="+G.chain+", cần 2");
+
+    await M.takeTurn();                 // lần thứ 3 -> vào tù ngay, không được đi
+    if(!G.players[0].inJail) throw new Error("ra đôi 3 lần mà không vào tù");
+    if(G.players[0].pos!==10) throw new Error("vào tù mà đứng ở ô "+G.players[0].pos);
+    if(G.chain!==0) throw new Error("vào tù rồi mà chain="+G.chain);
+    if(G.phase!=="acted") throw new Error("hết lượt mà pha là '"+G.phase+"'");
+  } finally { Math.random=real; }
+}, true);
+
+await T("không ra đôi thì hết lượt luôn, chain về 0", async()=>{
+  const real=Math.random;
+  let k=0;
+  // 4 rồi 6: không phải đôi, mà tổng 10 nên từ ô 10 về ô 20 (Bãi Đỗ Xe, vô sự).
+  // Đừng chọn tổng khác: rơi vào ô đất là bảng mua đất mở ra rồi đứng chờ bấm.
+  Math.random=()=>(k++%2?0.9:0.55);
+  try{
+    M.newGame();
+    const G=M.getS();
+    G.cur=0; G.phase="roll"; G.players[0].bot=false; G.players[0].pos=10;
+    G.chain=2;                          // đang giữa chuỗi tung tiếp
+    await M.takeTurn();
+    if(G.chain!==0) throw new Error("chain="+G.chain+", phải về 0");
+    if(G.phase!=="acted") throw new Error("pha '"+G.phase+"', phải là 'acted'");
+  } finally { Math.random=real; }
+}, true);
+/* Bộ thẻ: đủ 16 mỗi loại như bàn cờ thật, và CHẠY THỬ TỪNG THẺ MỘT.
+   Thẻ hỏng (sai tên hàm, chia cho 0, quên await) chỉ lộ ra ngẫu nhiên khi
+   đúng người bốc đúng lá, nên 240 ván mô phỏng có thể không chạm tới. */
+// 16 lá chuẩn Monopoly mỗi bộ, cộng 3 lá riêng của game dính vào dư nợ /
+// giá trị đất: 2 lá vào Cơ Hội, 1 lá vào Khí Vận.
+await T("đủ 16 lá chuẩn mỗi bộ, cộng 3 lá riêng của game", ()=>{
+  if(M.CHANCE.length!==19) throw new Error("Cơ Hội có "+M.CHANCE.length+" thẻ, cần 19");
+  if(M.CHEST.length!==20) throw new Error("Khí Vận có "+M.CHEST.length+" thẻ, cần 20");
+  const rieng=[...M.CHANCE,...M.CHEST].filter(c=>/dư nợ|giá trị đất/.test(c.m)).length;
+  // bộ chuẩn Monopoly không có lá nào chạm tới dư nợ / giá trị đất đang giữ —
+  // đây là phần riêng làm nên chủ đề đòn bẩy của game
+  if(rieng!==5) throw new Error("có "+rieng+" lá dính dư nợ / giá trị đất, cần 5");
+  // Khí Vận gốc nghiêng hẳn về cho tiền; đã thêm lá phạt nên đừng để tụt lại
+  const phat=M.CHEST.filter(c=>/mỗi ô đất|tiền mặt|chậm trả nợ/.test(c.m)).length;
+  if(phat!==3) throw new Error("có "+phat+" lá phạt thêm trong Khí Vận, cần 3");
+  // bộ chuẩn có ĐÚNG HAI lá "đến ga gần nhất" giống hệt nhau
+  const ga=M.CHANCE.filter(c=>/ga gần nhất/.test(c.m)).length;
+  if(ga!==2) throw new Error("có "+ga+" lá 'đến ga gần nhất', bộ chuẩn phải là 2");
+  const all=[...M.CHANCE,...M.CHEST];   // 35 lá
+  for(const c of all){
+    if(!c.m||typeof c.m!=="string") throw new Error("thẻ thiếu nội dung");
+    if(typeof c.f!=="function") throw new Error("thẻ '"+c.m+"' thiếu hành động");
+  }
+  // KHÔNG kiểm trùng nội dung: bàn cờ thật cố ý có thẻ giống nhau ở hai bộ
+  // ("Đến ô Bắt Đầu", "Tự Do Ra Tù", "Vào Tù" đều có cả Cơ Hội lẫn Khí Vận),
+  // và bộ Cơ Hội thật còn có HAI lá "đến bến xe gần nhất" y hệt nhau.
+}, true);
+
+/* Nội dung thẻ mang <strong> để in đậm trong NHẬT KÝ (nơi nhận HTML), nhưng
+   cùng chuỗi đó còn chạy tới ba chỗ chỉ nhận chữ thuần: thanh thông báo, dòng
+   chữ lúc đang cầm thẻ, và mặt lá thẻ 3D vẽ bằng canvas. Không lột thì người
+   chơi đọc thấy nguyên cái "<strong>10 lần</strong>" — đã xảy ra thật. */
+await T("lột thẻ HTML thì không còn dấu ngoặc nào lọt ra", ()=>{
+  const all=[...M.CHANCE,...M.CHEST];
+  for(const c of all){
+    const t=M.plain(c.m);
+    if(/[<>]/.test(t)) throw new Error("còn thẻ HTML: "+t);
+    if(/&[a-z]+;/.test(t)) throw new Error("còn thực thể chưa đổi: "+t);
+    if(!t.trim()) throw new Error("lột xong thành rỗng: "+c.m);
+  }
+  // và phải có thẻ thật sự dùng in đậm, không thì phép kiểm trên vô nghĩa
+  const dam=all.filter(c=>/<strong>/.test(c.m)).length;
+  if(dam<3) throw new Error("chỉ "+dam+" thẻ dùng in đậm, phép kiểm này thành vô dụng");
+}, true);
+
+await T("chạy thử từng thẻ một, không thẻ nào nổ", async()=>{
+  const decks=[["Cơ Hội",M.CHANCE],["Khí Vận",M.CHEST]];
+  for(const [tenBo,deck] of decks){
+    for(let k=0;k<deck.length;k++){
+      M.newGame(); M.setBot();          // bot: bảng mua đất tự quyết, không chờ bấm
+      const G=M.getS();                 // LẤY SAU newGame
+      const p=G.players[0];
+      p.cash=1500;                      // đủ tiền để không rơi vào nhánh phá sản
+      [1,3,6,8,11,13].forEach(i=>{ G.props[i].own=0; });
+      G.props[6].houses=2; G.props[8].houses=5;
+      const tien=p.cash, o=p.pos;
+      try{ await deck[k].f(p); }
+      catch(e){ throw new Error(tenBo+" #"+(k+1)+" ('"+deck[k].m.slice(0,40)+"') nổ: "+e.message); }
+      if(!isFinite(p.cash)) throw new Error(tenBo+" #"+(k+1)+" làm tiền mặt thành "+p.cash);
+      if(!(p.pos>=0&&p.pos<40)) throw new Error(tenBo+" #"+(k+1)+" đẩy quân ra ô "+p.pos);
+      void tien; void o;
+    }
+  }
+}, true);
+
+/* Đi ngang Xuất Phát thì phải chốt sổ (lương, thuế tài sản, lãi + gốc).
+   "Tiến 3 ô" từ ô 38 là vòng qua ô 0. Đừng đo bằng TIỀN MẶT: quân dừng ở ô
+   nào thì có thể bị bot mua đất / trả thuê ngay, tiền ròng giảm dù đã nhận
+   lương. goCount là dấu hiệu trực tiếp. */
+await T("đi ngang Xuất Phát thì chốt sổ, không ngang thì không", async()=>{
+  const toTN=M.CHANCE.find(c=>c.m.indexOf(">Thái Nguyên<")>=0);
+  if(!toTN) throw new Error("không tìm thấy thẻ đi tới Thái Nguyên");
+  if(M.BOARD[11].n!=="Thái Nguyên") throw new Error("ô 11 không phải Thái Nguyên");
+  // từ ô 36 về ô 11 là đi vòng qua Xuất Phát
+  M.newGame(); M.setBot();
+  let G=M.getS(), p=G.players[0];
+  p.cash=1500; p.pos=36;
+  let g0=p.goCount;
+  await toTN.f(p);
+  if(p.pos!==11) throw new Error("dừng ở ô "+p.pos+", cần ô 11");
+  if(p.goCount!==g0+1) throw new Error("đi vòng qua Xuất Phát mà không chốt sổ");
+
+  // từ ô 7 lên ô 11 thì không ngang qua
+  M.newGame(); M.setBot();
+  G=M.getS(); p=G.players[0];
+  p.cash=1500; p.pos=7;
+  g0=p.goCount;
+  await toTN.f(p);
+  if(p.goCount!==g0) throw new Error("không đi ngang mà vẫn chốt sổ");
+}, true);
+
+/* Lỗi gặp khi chơi online thật: một người phá sản là cả ván đứng im.
+   Người đã chết không bấm được "Kết thúc lượt" (myMove() chặn), người khác thì
+   chưa tới lượt nên cũng không bấm hộ. run.mjs không bắt được vì nó cho TOÀN
+   BỘ là bot, mà bot luôn đi nhánh tự sang lượt.
+
+   Cho cả ba đều là người thật: nextTurn() chỉ hẹn giờ cho bot, nên không có
+   lượt bot nào chạy lén sau khi test này xong. */
+await T("người thật phá sản thì ván vẫn chạy tiếp, không đứng im", async()=>{
+  const real=Math.random;
+  Math.random=()=>0.7;                    // mọi lần tung đều ra 5+5
+  try{
+    M.newGame();
+    const G=M.getS();                     // LẤY SAU newGame
+    G.players.forEach(q=>{ q.bot=false; });
+    const p=G.players[0];
+    G.cur=0; G.phase="roll"; G.busy=false;
+    p.pos=1; p.cash=0;                    // trắng tay, 1 + 10 = ô 11
+    G.props[11].own=1; G.props[11].houses=5;   // biệt thự của người khác, thuê rất nặng
+
+    await M.takeTurn();
+
+    if(!p.dead) throw new Error("trắng tay mà không phá sản");
+    if(G.busy) throw new Error("còn kẹt ở trạng thái đang xử lý");
+    if(G.cur===0) throw new Error("vẫn đứng ở lượt người đã phá sản — ván đứng im");
+    if(G.phase!=="roll")
+      throw new Error("pha '"+G.phase+"', người kế không tung được");
+    if(G.players[G.cur].dead) throw new Error("sang lượt một người cũng đã chết");
+  } finally { Math.random=real; }
+}, true);
+/* Lỗi gặp khi chơi thật: đang mở bảng "Đất trống" mà bấm ra ngoài thì bảng
+   biến mất và không bấm được gì nữa; F5 thì người đó vẫn ở chỗ cũ và tung
+   được thêm lần nữa.
+
+   Nguyên nhân: bảng mua đất mở kiểu "aside", nền trong suốt và
+   pointer-events:none để còn xoay được bàn cờ phía sau — nên bấm ra ngoài
+   xuyên thẳng xuống các nút bên dưới. Bấm trúng "Quản lý tài sản" là
+   openModal() ghi đè innerHTML, xoá sạch nút của bảng mua đất, và lời hứa mà
+   offerBuy() đang chờ không ai giải được nữa -> S.busy kẹt true vĩnh viễn.
+   Vì lượt chưa xong nên chưa đẩy state, F5 quay về trước lượt. */
+await T("đang tính lượt thì không mở được bảng khác đè lên", ()=>{
+  M.newGame();
+  const G=M.getS();
+  G.busy=false;
+  M.openRules();                       // mở một bảng để có mốc so sánh
+  const moc=M.getCapture()||"";
+  if(!/Bản tín dụng|Luật/.test(moc)) throw new Error("không mở được bảng luật làm mốc");
+
+  G.busy=true;                         // đang tính lượt, có thể đang chờ quyết định
+  M.openManage();
+  if((M.getCapture()||"")!==moc)
+    throw new Error("Quản lý tài sản vẫn đè được lên bảng đang chờ quyết định");
+  M.openRules();
+  if((M.getCapture()||"")!==moc)
+    throw new Error("Luật chơi vẫn đè được lên bảng đang chờ quyết định");
+
+  G.busy=false;                        // hết lượt thì phải mở lại được
+  M.openManage();
+  if(!/Quản lý tài sản/.test(M.getCapture()||""))
+    throw new Error("hết lượt rồi mà vẫn không mở được Quản lý tài sản");
+}, true);
+/* Đấu giá đất thế chấp. run.mjs KHÔNG phủ được: bot không bao giờ thế chấp
+   (0,0 lần/ván, xem TIEN-TRINH), nên 240 ván không chạy qua một dòng nào. */
+await T("đếm hạn đấu giá theo vòng 'mọi người qua Xuất Phát'", ()=>{
+  M.newGame();
+  const G=M.getS(), p=G.players[0];
+  G.props[1].own=0;
+  M.doMortgage(p,1);
+  if(!G.props[1].mortg) throw new Error("không thế chấp được");
+  if(M.aucHan(1)!==2) throw new Error("đất trống phải là 2 vòng, đang là "+M.aucHan(1));
+  if(M.aucDen(1)) throw new Error("vừa thế chấp đã tới hạn");
+
+  // chỉ MỘT người qua Xuất Phát thì chưa tính là một vòng
+  G.players[0].goCount++; M.aucTick();
+  if(G.props[1].aucN!==0) throw new Error("một người qua đã tính thành vòng");
+
+  // cả ba cùng qua mới tính
+  G.players.forEach(q=>{ q.goCount++; }); M.aucTick();
+  if(G.props[1].aucN!==1) throw new Error("aucN="+G.props[1].aucN+", cần 1");
+  if(M.aucDen(1)) throw new Error("mới 1 vòng đã tới hạn");
+
+  G.players.forEach(q=>{ q.goCount++; }); M.aucTick();
+  if(G.props[1].aucN!==2) throw new Error("aucN="+G.props[1].aucN+", cần 2");
+  if(!M.aucDen(1)) throw new Error("đủ 2 vòng mà chưa tới hạn");
+}, true);
+
+await T("giá sàn theo vị trí đất và số căn nhà", ()=>{
+  M.newGame();
+  const G=M.getS();
+  // ô đắt hơn thì sàn cao hơn
+  if(!(M.aucSan(39)>M.aucSan(1)))
+    throw new Error("TP.HCM sàn "+M.aucSan(39)+" không cao hơn Hà Giang "+M.aucSan(1));
+  // có nhà thì sàn cao hơn, và hạn dài hơn
+  const san0=M.aucSan(6), han0=M.aucHan(6);
+  G.props[6].houses=2;
+  if(!(M.aucSan(6)>san0)) throw new Error("thêm nhà mà sàn không tăng");
+  if(M.aucHan(6)!==han0+2) throw new Error("2 căn phải thêm 2 vòng hạn");
+}, true);
+
+await T("đấu giá TĂNG DẦN: người thắng trả nhỉnh hơn trần của người bỏ cuộc", async()=>{
+  M.newGame();
+  const G=M.getS(), chu=G.players[0];
+  G.players[1].bot=true; G.players[2].bot=true;
+  G.players[1].cash=3000;          // trần cao
+  G.players[2].cash=400;           // trần thấp hơn
+  G.props[6].own=0;
+  M.doMortgage(chu,6);
+  G.props[6].aucN=M.aucHan(6);
+
+  const san=M.aucSan(6), tienB=G.players[1].cash;
+  const ban=await M.auction(6);
+  if(!ban) throw new Error("có bot dư tiền mà không ai mua");
+  if(G.props[6].own!==1) throw new Error("người trần cao hơn phải thắng, chủ mới = "+G.props[6].own);
+  const traRa=tienB-G.players[1].cash;
+  if(traRa<san) throw new Error("trả "+traRa+" dưới giá sàn "+san);
+  // Đây là chỗ phân biệt tăng dần với "mỗi người ra một giá rồi chốt": phải bị
+  // đẩy lên TRÊN sàn vì có người kia đấu lại, chứ không mua đúng giá sàn.
+  if(traRa<=san)
+    throw new Error("thắng ngay ở giá sàn ("+traRa+") — phiên không hề tăng dần");
+  if(G.props[6].mortg) throw new Error("mua xong vẫn còn thế chấp");
+}, true);
+
+await T("đấu giá ÉP: ngân hàng thu trọn, chủ cũ không nhận đồng nào", async()=>{
+  M.newGame();
+  const G=M.getS(), chu=G.players[0];
+  G.players[1].bot=true; G.players[2].bot=true;
+  G.players[1].cash=3000; G.players[2].cash=800;
+  G.props[6].own=0;
+  M.doMortgage(chu,6);
+  G.props[6].aucN=M.aucHan(6);     // quá hạn, KHÔNG đặt aucTu -> bị ép
+
+  const truoc=chu.cash;
+  if(!await M.auction(6)) throw new Error("không bán được");
+  if(chu.cash!==truoc)
+    throw new Error("chủ cũ nhận "+(chu.cash-truoc)+"$ — đấu giá ép thì phải mất trắng");
+}, true);
+
+/* Đất đang thế chấp thì giao diện chỉ còn nút Giải chấp — không cho tự đưa ra
+   đấu giá. Nếu lọt vào trạng thái đó bằng đường nào khác thì ngân hàng vẫn
+   phải thu phần giải chấp TRƯỚC, không thì chủ vừa cầm 50% lúc thế chấp vừa bỏ
+   túi trọn giá bán: tiền sinh ra từ hư không. */
+await T("đất thế chấp: ngân hàng thu phần của mình trước, chủ chỉ nhận phần dư", async()=>{
+  M.newGame();
+  const G=M.getS(), chu=G.players[0];
+  G.players[1].bot=true; G.players[2].bot=true;
+  G.players[1].cash=3000; G.players[2].cash=800;
+  G.props[6].own=0;
+  M.doMortgage(chu,6);
+  G.props[6].aucN=M.aucHan(6);
+  G.props[6].aucTu=true;
+
+  const truoc=chu.cash, tienB=G.players[1].cash;
+  if(!await M.auction(6)) throw new Error("không bán được");
+  const traRa=tienB-G.players[1].cash;
+  const giaiChap=Math.round(M.BOARD[6].p*M.CFG.redeem);
+  const nhan=chu.cash-truoc;
+  if(nhan!==Math.max(0,traRa-giaiChap))
+    throw new Error("chủ nhận "+nhan+"$, người mua trả "+traRa+"$, giải chấp "+giaiChap+
+      "$ — phải nhận "+Math.max(0,traRa-giaiChap)+"$");
+  if(G.props[6].aucTu) throw new Error("bán xong mà cờ tự nguyện còn bật");
+}, true);
+
+await T("đất đang thế chấp chỉ còn nút Giải chấp", ()=>{
+  M.newGame();
+  const G=M.getS(), p=G.players[0];
+  G.props[6].own=0;
+  M.doMortgage(p,6);
+  p.cash=3000;                       // đủ tiền, để nút Giải chấp chắc chắn hiện
+  M.openManage();
+  const h=M.getCapture()||"";
+  if(h.indexOf('data-rd="6"')<0) throw new Error("mất nút Giải chấp");
+  if(h.indexOf('data-auc="6"')>=0) throw new Error("đất đang thế chấp mà vẫn cho đấu giá");
+  if(h.indexOf('data-s="6"')>=0) throw new Error("đất đang thế chấp mà vẫn cho bán (thu 0$)");
+  if(h.indexOf('data-m="6"')>=0) throw new Error("đã thế chấp rồi mà vẫn cho thế chấp tiếp");
+}, true);
+
+await T("không ai ra giá thì giữ nguyên, chờ thêm một hạn nữa", async()=>{
+  M.newGame();
+  const G=M.getS(), chu=G.players[0];
+  G.players.forEach(q=>{ if(q.id) { q.bot=true; q.cash=0; } });   // bot trắng tay
+  G.props[39].own=0;
+  M.doMortgage(chu,39);
+  G.props[39].aucN=M.aucHan(39);
+  const ban=await M.auction(39);
+  if(ban) throw new Error("bot trắng tay mà vẫn mua được");
+  if(G.props[39].own!==0) throw new Error("không ai mua mà đất vẫn đổi chủ");
+  if(!G.props[39].mortg) throw new Error("mất thế chấp dù không bán được");
+  if(G.props[39].aucN!==0) throw new Error("không đặt lại bộ đếm chờ hạn mới");
+  if(M.aucDen(39)) throw new Error("vẫn còn tới hạn, sẽ đấu lại ngay lập tức");
+}, true);
+/* Đấu giá là lựa chọn NGANG HÀNG với Bán và Thế chấp — không phải thế chấp
+   xong mới đấu được. Giá sàn đất sạch lấy bằng giá bán chủ động (70%) để đấu
+   giá luôn không tệ hơn bán, còn cửa ăn thêm nếu có người tranh. */
+await T("đấu giá được đất SẠCH, sàn bằng giá bán chủ động", async()=>{
+  M.newGame();
+  const G=M.getS(), chu=G.players[0];
+  G.players[1].bot=true; G.players[2].bot=true;
+  G.players[1].cash=3000; G.players[2].cash=0;
+  G.props[6].own=0;                       // đất sạch, KHÔNG thế chấp
+
+  const sanSach=M.aucSan(6);
+  const banNH=Math.round(M.BOARD[6].p*M.CFG.sellVol);
+  if(sanSach!==banNH)
+    throw new Error("sàn đất sạch "+sanSach+" khác giá bán cho ngân hàng "+banNH);
+
+  // thế chấp vào thì sàn phải TỤT xuống mức giải chấp
+  G.props[6].mortg=true;
+  const sanTC=M.aucSan(6);
+  if(!(sanTC<sanSach)) throw new Error("đất thế chấp mà sàn không thấp hơn đất sạch");
+  G.props[6].mortg=false;
+
+  // chủ tự đưa ra: mở phiên ngay, khỏi đếm vòng nào
+  if(M.aucDen(6)) throw new Error("chưa bấm gì đã tới lúc mở phiên");
+  G.props[6].aucTu=true;
+  if(!M.aucDen(6)) throw new Error("chủ tự đưa ra mà vẫn phải chờ đếm vòng");
+
+  const truoc=chu.cash, tienB=G.players[1].cash;
+  if(!await M.auction(6)) throw new Error("bot dư tiền mà không mua");
+  if(G.props[6].own!==1) throw new Error("đất không đổi chủ");
+  const traRa=tienB-G.players[1].cash;
+  if(traRa<sanSach) throw new Error("bán dưới sàn: "+traRa+" < "+sanSach);
+  if(chu.cash-truoc!==traRa)
+    throw new Error("chủ nhận "+(chu.cash-truoc)+" mà người mua trả "+traRa);
+  if(G.props[6].mortg) throw new Error("đất sạch mà sau đấu giá lại thành thế chấp");
+}, true);
+/* Bấm "Đấu giá" xong, tới lượt bấm xúc xắc thì phải vào THẲNG phiên đấu giá.
+   Trước đây nó hỏi lại "giải chấp hay thả cho đấu giá" — vừa thừa (đã quyết
+   rồi) vừa vô nghĩa với đất sạch (nợ đâu mà giải chấp).
+
+   Nếu bảng hỏi đó bật lên thì không ai bấm và hàm đứng chờ mãi, nên đo bằng
+   cách chạy đua với đồng hồ: treo = sai. */
+await T("tự đưa ra đấu giá thì vào thẳng phiên, không hỏi lại giải chấp", async()=>{
+  M.newGame();
+  const G=M.getS(), p=G.players[0];
+  G.players[1].bot=true; G.players[2].bot=true;
+  G.players[1].cash=3000; G.players[2].cash=0;
+  p.cash=2000;                            // dư tiền: nếu có hỏi thì chắc chắn hỏi
+  G.props[6].own=0; G.props[6].aucTu=true;
+
+  const xong=await Promise.race([
+    M.aucTruocLuot(p).then(()=>"xong"),
+    new Promise(r=>setTimeout(()=>r("treo"),1500))
+  ]);
+  if(xong==="treo")
+    throw new Error("mở bảng hỏi rồi đứng chờ — đã bấm đấu giá còn hỏi lại làm gì");
+  if(G.props[6].own!==1) throw new Error("phiên không chạy, đất vẫn của chủ cũ");
+}, true);
+
+await T("đất thế chấp quá hạn thì VẪN hỏi giải chấp trước", async()=>{
+  M.newGame();
+  const G=M.getS(), p=G.players[0];
+  G.players[1].bot=true; G.players[2].bot=true;
+  G.props[6].own=0;
+  M.doMortgage(p,6);
+  G.props[6].aucN=M.aucHan(6);            // quá hạn, KHÔNG phải tự nguyện
+  p.cash=2000;                            // đủ tiền giải chấp -> phải được hỏi
+
+  const xong=await Promise.race([
+    M.aucTruocLuot(p).then(()=>"xong"),
+    new Promise(r=>setTimeout(()=>r("treo"),1200))
+  ]);
+  if(xong!=="treo")
+    throw new Error("bị ép mà không hỏi giải chấp — mất quyền cứu đất");
+  if(!/Thế chấp quá hạn/.test(M.getCapture()||""))
+    throw new Error("bảng hiện ra không phải bảng hỏi giải chấp");
+}, true);
+/* Nút Đấu giá phải đứng cùng hàng với Bán / Thế chấp cho MỌI ô mình giữ,
+   không phải chỉ đất đã thế chấp. */
+await T("bảng quản lý có nút Đấu giá cho đất thường", ()=>{
+  M.newGame();
+  const G=M.getS();
+  [1,3,6].forEach(i=>{ G.props[i].own=0; });
+  M.openManage();
+  const h=M.getCapture()||"";
+  for(const i of [1,3,6])
+    if(h.indexOf('data-auc="'+i+'"')<0)
+      throw new Error("ô "+i+" (đất thường, chưa thế chấp) thiếu nút Đấu giá");
+  if(!/Đấu giá từ/.test(h)) throw new Error("nút không ghi giá khởi điểm");
+}, true);
+
+/* Phiên đang chạy thì mọi bảng khác phải khoá — không thì mở bảng đè lên là
+   treo lời hứa của phiên, đúng lớp lỗi "bấm ra ngoài rồi đứng hình". */
+await T("đang có phiên đấu giá thì không mở được bảng khác", ()=>{
+  M.newGame();
+  const G=M.getS();
+  M.openRules();
+  const moc=M.getCapture()||"";
+  G.auc={i:6,san:55,best:0,ai:null,turn:1,bo:[],chu:0,tu:true};
+  M.openManage();
+  if((M.getCapture()||"")!==moc) throw new Error("Quản lý tài sản đè được lên phiên đấu giá");
+  M.openRules();
+  if((M.getCapture()||"")!==moc) throw new Error("Luật chơi đè được lên phiên đấu giá");
+  G.auc=null;
+}, true);
+/* Thứ tự lượt bốc ngẫu nhiên lúc bắt đầu ván, KHÔNG theo ai vào phòng trước.
+   Nhưng mảng players phải giữ nguyên thứ tự ghế: myId lấy theo chỉ số ghế và
+   server chỉ nhận lệnh đẩy của người giữ ghế snap.cur. */
+await T("thứ tự lượt bốc ngẫu nhiên, nhưng chỗ ngồi giữ nguyên", ()=>{
+  const dau=new Set();
+  for(let v=0; v<40; v++){
+    M.setNPlayers(4); M.newGame();
+    const G=M.getS();
+    if(!G.order) throw new Error("ván không có bảng thứ tự");
+    if(G.order.length!==G.players.length)
+      throw new Error("bảng thứ tự có "+G.order.length+" chỗ, ván có "+G.players.length+" người");
+    const sap=[...G.order].sort((a,b)=>a-b).join();
+    if(sap!==G.players.map((_,i)=>i).join())
+      throw new Error("bảng thứ tự không phải hoán vị đủ mọi người: "+G.order.join());
+    if(G.cur!==G.order[0]) throw new Error("người đi đầu không khớp bảng thứ tự");
+    // chỗ ngồi phải y nguyên: players[k] vẫn là ghế k
+    if(G.players.map(p=>p.id).join()!=="0,1,2,3")
+      throw new Error("mảng players bị xáo — myId và luật đẩy của server sẽ sai");
+    dau.add(G.order[0]);
+  }
+  if(dau.size<2)
+    throw new Error("40 ván mà người đi đầu luôn là "+[...dau][0]+" — không hề ngẫu nhiên");
+}, true);
+
+await T("lượt đi theo bảng thứ tự, hết một vòng thì sang vòng mới", ()=>{
+  M.setNPlayers(4); M.newGame(); M.setBot();
+  const G=M.getS();
+  const thuTu=[...G.order];
+  for(let k=1;k<thuTu.length;k++){
+    const vongTruoc=G.round;
+    M.nextTurn();
+    if(G.cur!==thuTu[k])
+      throw new Error("bước "+k+" tới "+G.cur+", bảng thứ tự ghi "+thuTu[k]);
+    if(G.round!==vongTruoc) throw new Error("chưa hết vòng mà đã tăng số vòng");
+  }
+  const vongTruoc=G.round;
+  M.nextTurn();                       // quay lại đầu bảng = sang vòng mới
+  if(G.cur!==thuTu[0]) throw new Error("hết bảng mà không quay về đầu");
+  if(G.round!==vongTruoc+1) throw new Error("hết một vòng mà số vòng không tăng");
+}, true);
+/* Hình chọn quân ở sảnh chờ phải sinh từ CHÍNH bảng đường biên dựng khối 3D.
+   Trước đây sảnh dùng ký tự ▮▲●■ chẳng liên quan gì tới quân thật trên bàn. */
+await T("hình chọn quân sinh từ cùng bảng dáng với khối 3D", ()=>{
+  if(M.PAWN.length!==8) throw new Error("bảng dáng có "+M.PAWN.length+" quân, cần 8");
+  if(M.SHAPE_NAMES.length!==8) throw new Error("thiếu tên quân");
+  const hinh=new Set();
+  M.PAWN.forEach((d,i)=>{
+    if(!d.p||d.p.length<5) throw new Error("quân "+i+" ("+d.ten+") thiếu đường biên");
+    if(d.ten!==M.SHAPE_NAMES[i]) throw new Error("tên quân "+i+" lệch với bảng dáng");
+    const sv=M.pawnSvg(i,"#123456");
+    if(sv.indexOf("<svg")<0) throw new Error("quân "+i+" không ra SVG");
+    if(sv.indexOf("#123456")<0) throw new Error("quân "+i+" không nhận màu truyền vào");
+    // bóng phải lấy đúng bán kính lớn nhất của đường biên
+    const max=Math.max(...d.p.map(x=>x[0]));
+    if(sv.indexOf(max.toFixed(3))<0 && sv.indexOf((-max).toFixed(3))<0)
+      throw new Error("bóng quân "+i+" không dùng đường biên thật (thiếu bán kính "+max+")");
+    hinh.add(sv);
+  });
+  if(hinh.size!==8) throw new Error("chỉ "+hinh.size+" bóng khác nhau — có quân bị trùng hình");
+}, true);
+/* Chọn số vòng rồi chốt ván, khỏi ai phải ngồi đếm.
+   Cho tất cả là NGƯỜI THẬT để nextTurn() không hẹn giờ lượt bot chạy lén. */
+await T("hết số vòng đã hẹn thì tự chốt ván", ()=>{
+  M.newGame();
+  const G=M.getS();
+  G.players.forEach(q=>{ q.bot=false; });
+  G.limit=3;
+  let guard=0;
+  while(G.phase!=="over" && guard++<300) M.nextTurn();
+  if(G.phase!=="over") throw new Error("đi hết "+guard+" lượt mà ván không dừng");
+  if(G.round!==G.limit+1)
+    throw new Error("dừng ở vòng "+G.round+", hẹn "+G.limit+" vòng nên phải dừng ở "+(G.limit+1));
+  const h=M.getCapture()||"";
+  if(!/thắng/.test(h)) throw new Error("chốt ván mà không công bố người thắng");
+}, true);
+
+await T("không đặt giới hạn thì ván chạy tiếp", ()=>{
+  M.newGame();
+  const G=M.getS();
+  G.players.forEach(q=>{ q.bot=false; });
+  G.limit=0;
+  for(let k=0;k<60;k++) M.nextTurn();
+  if(G.phase==="over") throw new Error("không hẹn vòng nào mà ván vẫn tự dừng");
+  if(G.round<2) throw new Error("đi 60 lượt mà số vòng không tăng");
+}, true);
+/* Ra tù: 6 đôi như cũ, CỘNG thêm "1 với 6" (2 tổ hợp nữa) = 8/36.
+   Nhưng 1-với-6 KHÔNG cho tung tiếp — cho tung tiếp thì chuỗi tăng 1/3 và kéo
+   theo cả luật "ra đôi 3 lần liên tiếp thì vào tù". Hai cờ phải tách nhau. */
+await T("2 cục: ra 1 với 6 thì ra tù được, nhưng không được tung tiếp", ()=>{
+  M.newGame();
+  const G=M.getS();
+  G.dice=2;
+  const thu=(a,b)=>{
+    const real=Math.random; let k=0;
+    const x=v=>(v-1)/6+0.01;              // 1+(x*6|0) === v
+    Math.random=()=>(k++===0?x(a):x(b));
+    try{ return M.rollDice(); } finally{ Math.random=real; }
+  };
+  const mot6=thu(1,6);
+  if(mot6.d.join()!=="1,6") throw new Error("ép xúc xắc không ra 1,6 mà ra "+mot6.d.join());
+  if(!mot6.raTu) throw new Error("ra 1 với 6 mà không được ra tù");
+  if(mot6.again) throw new Error("ra 1 với 6 mà lại được tung tiếp");
+
+  const sau1=thu(6,1);
+  if(!sau1.raTu) throw new Error("ra 6 với 1 (đảo thứ tự) mà không được ra tù");
+
+  const doi=thu(3,3);
+  if(!doi.raTu||!doi.again) throw new Error("ra đôi phải vừa ra tù vừa tung tiếp được");
+
+  const thuong=thu(2,5);
+  if(thuong.raTu) throw new Error("2+5 cũng tổng 7 mà lại ra tù được");
+  if(thuong.again) throw new Error("2+5 mà được tung tiếp");
+}, true);
+
+/* Bảng Luật chơi hay tụt lại sau khi sửa luật. Ép nó phải nhắc các luật mới. */
+await T("bảng Luật chơi có nhắc đủ các luật mới", ()=>{
+  M.openRules();
+  const h=M.getCapture()||"";
+  const phai=[
+    ["đấu giá đất", /Đấu giá đất/],
+    ["phiên tăng dần", /tăng dần/],
+    ["tiền đấu giá về đâu", /ngân hàng thu trọn/],
+    ["thế chấp quá hạn", /quá hạn/],
+    ["thứ tự lượt ngẫu nhiên", /ngẫu nhiên/],
+    ["số vòng chọn được", /Số vòng chọn được/],
+    ["tự bấm để tung tiếp", /tự bấm lại vào xúc xắc/],
+    ["ra tù bằng 1 với 6", /1 với 6/],
+  ];
+  for(const [ten,re] of phai)
+    if(!re.test(h)) throw new Error("Luật chơi chưa nhắc: "+ten);
 }, true);
 console.log("\n"+ok+" pass, "+fail+" fail");

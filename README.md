@@ -1,4 +1,4 @@
-# Cờ Tỷ Phú Đòn Bẩy — chơi online
+# Cờ Tỷ Phú — chơi online
 
 Server Node thuần, **không phụ thuộc thư viện nào**. Không cần `npm install`.
 Chỉ cần Node 18+.
