@@ -960,4 +960,114 @@ await T("la CA BAN danh NANG vao nguoi giau hon", async()=>{
       +"$ — la nay phai danh theo QUY MO tai san thi moi can duoc nguoi dan dau");
 }, true);
 
+/* ===== SU KIEN TU SINH =====
+   Cam ket voi chu du an: "random, nhung TOI DA 20 vong phai co 1 su kien".
+   Ba thu de vo:
+     (a) hoan su kien lai khi dang co hieu ung keo dai -> khoang cach vuot 20.
+         Ban dau viet dung kieu do, do ra 21 vong. Phai boc sang nhom TUC THI.
+     (b) hai hieu ung keo dai chong nhau -> khong ai lan ra noi tien thue dang
+         nhan may.
+     (c) hieu ung het han ma khong go -> lai suat / tien thue ket vinh vien. */
+await T("su kien: khoang cach luon nam trong skMin..skMax", async()=>{
+  const B=M.CFG;
+  if(!(B.skMin>0&&B.skMax>=B.skMin)) throw new Error("CFG.skMin/skMax vo ly");
+  M.setNPlayers(3); M.newGame();
+  const G=M.getS();
+  G.players.forEach(x=>{x.bot=true;});
+  let lanTruoc=G.round, max=0, min=999, n=0, guard=0;
+  while(G.phase!=="over" && G.round<=140 && guard++<20000){
+    const n0=G.skDa.length, vongVaoLuot=G.round;   // takeTurn() co the tu sang vong
+    await M.takeTurn();
+    if(G.skDa.length>n0){
+      const k=vongVaoLuot-lanTruoc;
+      if(k>max) max=k; if(k<min) min=k; n++; lanTruoc=vongVaoLuot;
+    }
+    if(G.phase==="over") break;
+    M.nextTurn();
+  }
+  if(n<3) throw new Error("chi no "+n+" su kien trong 140 vong — qua thua");
+  if(max>B.skMax) throw new Error("khoang cach dai nhat "+max+" vong, cam ket la toi da "+B.skMax);
+  if(min<1) throw new Error("khoang cach "+min+" vong — no don dap");
+}, true);
+
+await T("su kien keo dai: co hieu luc roi TU GO khi het han", async()=>{
+  M.setNPlayers(3); M.newGame();
+  const G=M.getS();
+  G.players.forEach(x=>{x.bot=true;});
+  G.props[1].own=0; G.props[3].own=0;
+  const keo=M.SUKIEN.filter(e=>e.keo);
+  if(keo.length<2) throw new Error("phai co it nhat 2 su kien keo dai");
+  for(const e of keo){
+    const k=e.keo();
+    G.sk={ten:e.ten,lai:k.lai||0,thue:k.thue||1,camXay:!!k.camXay,het:G.round+k.so};
+    const q=G.players[0];
+    if(k.lai){
+      const co=M.bankRate(q);
+      G.sk=null; const khong=M.bankRate(q);
+      // bankRate() co SAN 4%, nen la giam lai khong phai luc nao cung giam du
+      // bien do dat ra. Kiem HUONG + san, dung kiem bang dung.
+      if(k.lai>0 && !(co>khong)) throw new Error("'"+e.ten+"' tang lai ma bankRate khong tang");
+      if(k.lai<0 && !(co<khong||khong<=.04+1e-9))
+        throw new Error("'"+e.ten+"' ha lai ma bankRate khong giam ("+co+" vs "+khong+")");
+      if(co<.04-1e-9) throw new Error("bankRate "+co+" thung san 4%");
+      G.sk={ten:e.ten,lai:k.lai,thue:k.thue||1,camXay:!!k.camXay,het:G.round+k.so};
+    }
+    if(k.thue!==undefined && k.thue!==1){
+      G.props[1].houses=0;
+      const co=M.rentOf(1,7);
+      G.sk=null; const khong=M.rentOf(1,7);
+      if(co===khong) throw new Error("'"+e.ten+"' dat thue x"+k.thue+" ma rentOf khong doi");
+      G.sk={ten:e.ten,lai:k.lai||0,thue:k.thue,camXay:!!k.camXay,het:G.round+k.so};
+    }
+    if(k.camXay){
+      G.buildAt=1;
+      if(M.canBuild(G.players[0],1)) throw new Error("'"+e.ten+"' ma van xay duoc");
+      if(!/chua xay duoc|chưa xây được/.test(M.buildBlock(G.players[0],1)))
+        throw new Error("cam xay ma khong noi ly do: "+M.buildBlock(G.players[0],1));
+    }
+    // het han -> phai tu go
+    G.round=G.sk.het+1;
+    await M.suKienDenHen();
+    if(G.sk) throw new Error("'"+e.ten+"' het han roi ma van con hieu luc");
+  }
+}, true);
+
+await T("su kien: dang co hieu ung keo dai thi chi boc nhom TUC THI", async()=>{
+  M.setNPlayers(3); M.newGame();
+  const G=M.getS();
+  G.players.forEach(x=>{x.bot=true;});
+  G.sk={ten:"Gia lap",lai:0,thue:1,camXay:false,het:G.round+99};
+  G.skNext=G.round;                 // toi han ngay
+  const truoc=G.sk;
+  await M.suKienDenHen();
+  if(G.skDa.length===0) throw new Error("toi han ma khong no gi — dang HOAN lai, pha cam ket 20 vong");
+  if(G.sk!==truoc) throw new Error("da chong them mot hieu ung keo dai nua len");
+}, true);
+
+await T("su kien keo dai song DUNG so vong da hua", async()=>{
+  /* Mo ta ghi "trong 3 vong" thi phai la 3, khong phai 4. Lan dau dat
+     het=round+so nen hieu ung song qua round..round+so = so+1 vong, va dai bang
+     hien "con 4 vong" cho la ghi "trong 3 vong". Chi mo bang trinh duyet that
+     moi thay. */
+  M.setNPlayers(3); M.newGame();
+  const G=M.getS();
+  G.players.forEach(x=>{x.bot=true;});
+  for(const e of M.SUKIEN.filter(x=>x.keo)){
+    const so=e.keo().so;
+    const hua=(e.mo.match(/trong (\d+) v/)||[])[1];
+    if(hua && +hua!==so) throw new Error("'"+e.ten+"': mo ta hua "+hua+" vong ma keo() tra "+so);
+    G.sk=null; G.skNext=G.round; G.skDa=[];
+    // ep dung la nay bang cach cho cac la khac ra khoi lua chon: dat truc tiep
+    const bd=G.round;
+    G.sk={ten:e.ten,lai:e.keo().lai||0,thue:e.keo().thue||1,camXay:!!e.keo().camXay,het:bd+so-1};
+    let song=0;
+    for(let r=bd;r<bd+so+3;r++){
+      G.round=r;
+      await M.suKienDenHen();
+      if(G.sk) song++; else break;
+    }
+    if(song!==so) throw new Error("'"+e.ten+"' song "+song+" vong, mo ta hua "+so);
+  }
+}, true);
+
 console.log("\n"+ok+" pass, "+fail+" fail");

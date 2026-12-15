@@ -894,6 +894,13 @@ const CFG={
      số đo thật: người chơi giữa bàn có cơ sở thuế ~420$, nên bậc đầu KHÔNG
      chạm tới họ; chỉ người ôm nhiều đất và xây nhiều mới leo lên bậc 2 và 3. */
   taxBands:[[800,.02],[800,.05],[Infinity,.09]],
+  /* Nhịp SỰ KIỆN TỰ SINH: random, nhưng **tối đa 20 vòng phải có một cái**.
+     Chọn 8–20 (trung bình 14) chứ không phải 1–20: đo thấy chu kỳ thị trường
+     đổi trạng thái 1,6 vòng một lần — tức nhấp nháy liên tục nên chẳng còn
+     sức nặng, người chơi ngừng để ý. Sự kiện mà cũng dồn dập như thế thì đi
+     đúng vào vết đó. Thưa quá cũng hỏng: thẻ CẢ BÀN nổ 37 vòng một lần nên
+     nhiều ván không gặp lá nào. Khoảng 8–20 là chỗ ở giữa. */
+  skMin:8, skMax:20,
   sellVol:.70,        // bán chủ động
   sellForced:.55,     // bán gấp dưới áp lực
   mortgage:.50, redeem:.55,
@@ -945,6 +952,9 @@ function newGame(seats){
   S={
     round:1, turnNo:0, cur:order[0], order, oi:0, limit:LIMIT,
     market:"normal", buildAt:-1, dice:DICE,
+    sk:null,               // sự kiện đang có hiệu lực {ten,lai,thue,camXay,het}
+    skNext:0,              // vòng sẽ nổ sự kiện kế — đặt trong newGame bên dưới
+    skDa:[],               // tên các sự kiện đã nổ, để khỏi lặp lại liên tiếp
     chain:0,               // đã tung tiếp mấy lần liên tiếp trong lượt này
     notice:null,           // thẻ vừa có ai bốc — hiện ở thanh dưới cho mọi người đọc
     auc:null,              // phiên đấu giá đang mở (xem khối ĐẤU GIÁ)
@@ -962,6 +972,7 @@ function newGame(seats){
       bank:0, debts:[], goCount:0, outCards:0, dead:false,
       quit:false}))       // tự giải thể rời ván, khác phá sản — xem giaiThe()
   };
+  S.skNext=henSuKien();
   say("Khai cuộc &mdash; <strong>"+S.players.length+" người</strong>. Mỗi người <strong>"+
       money(CFG.startCash)+"</strong> tiền mặt, lương qua Xuất Phát <strong>"+
       money(CFG.salary)+"</strong>, tung <strong>"+S.dice+" cục</strong> xúc xắc.");
@@ -1075,7 +1086,7 @@ function debtTotal(p){return p.bank+p.debts.reduce((s,d)=>s+d.amount,0);}
 function leverage(p){const a=assets(p);return a<=0?(debtTotal(p)>0?2:0):debtTotal(p)/a;}
 function rating(p){const l=leverage(p);return TIERS.find(t=>l<t.max);}
 function bankRate(p){
-  return Math.max(.04, rating(p).rate+MARKETS[S.market].rate);
+  return Math.max(.04, rating(p).rate+MARKETS[S.market].rate+((S&&S.sk&&S.sk.lai)||0));
 }
 function playerRate(p){return bankRate(p)+CFG.playerPremium;}
 function netWorth(p){return assets(p)-debtTotal(p);}
@@ -1097,7 +1108,7 @@ function hasSet(p,g){
 function countType(p,t){return owned(p).filter(i=>BOARD[i].t===t&&!S.props[i].mortg).length;}
 
 function rentOf(i,dice){
-  const c=BOARD[i],pr=S.props[i],mk=MARKETS[S.market].rent;
+  const c=BOARD[i],pr=S.props[i],mk=MARKETS[S.market].rent*((S.sk&&S.sk.thue)||1);
   if(pr.mortg) return 0;
   const o=S.players[pr.own];
   if(c.t==="rail") return Math.round(RAIL_RENT[countType(o,"rail")]*mk);
@@ -1153,6 +1164,96 @@ function plain(t){
     .replace(/&lt;/g,"<").replace(/&gt;/g,">")
     .replace(/&quot;/g,'"').replace(/&amp;/g,"&");
 }
+/* ==================== SỰ KIỆN TỰ SINH GIỮA VÁN ====================
+   Khác thẻ CẢ BÀN ở chỗ **không ai phải bốc**: nó tự nổ theo vòng, giống chu kỳ
+   thị trường. Vì sao cần cả hai:
+
+     | | Nhịp đo được | Vấn đề |
+     |---|---|---|
+     | Chu kỳ thị trường | đổi 1,6 vòng/lần | nhấp nháy, không trạng thái nào trụ đủ lâu để có sức nặng |
+     | Thẻ CẢ BÀN | 37 vòng/lần | quá thưa, nhiều ván không gặp lá nào |
+     | **Sự kiện tự sinh** | **8–20 vòng/lần** | chỗ ở giữa |
+
+   Hai loại hiệu ứng:
+     · **tức thì** — thu/chi một lần (dùng lại thuCaBan / choCaBan của thẻ CẢ BÀN);
+     · **kéo dài** — đặt `S.sk` với `het` là vòng hết hạn, rồi `bankRate()`,
+       `rentOf()`, `canBuild()` tự đọc. Dồn hết hiệu ứng kéo dài vào MỘT ô `S.sk`
+       chứ không mảng: hai sự kiện chồng nhau thì không ai lần ra nổi tiền thuê
+       đang nhân mấy, mà nhật ký cũng không giải thích được.
+
+   `skDa` chặn lặp lại liên tiếp: bốc trúng "khủng hoảng" hai lần liền thì người
+   chơi tưởng game kẹt. */
+function henSuKien(){
+  return S.round + CFG.skMin + (Math.random()*(CFG.skMax-CFG.skMin+1)|0);
+}
+const SUKIEN=[
+  {ten:"Khủng hoảng tài chính",
+   mo:"Lãi suất <strong>+5%</strong>, tiền thuê <strong>×0,8</strong> trong 3 vòng.",
+   keo:()=>({lai:.05,thue:.8,so:3})},
+  {ten:"Sốt đất",
+   mo:"Tiền thuê <strong>×1,3</strong> trong 3 vòng.",
+   keo:()=>({thue:1.3,so:3})},
+  {ten:"Lãi suất ưu đãi",
+   mo:"Ngân hàng hạ lãi <strong>−3%</strong> trong 3 vòng (lãi không xuống dưới 4%).",
+   keo:()=>({lai:-.03,so:3})},
+  {ten:"Đình công xây dựng",
+   mo:"<strong>Không ai xây được</strong> trong 2 vòng.",
+   keo:()=>({camXay:true,so:2})},
+  {ten:"Thanh tra thuế",
+   mo:"Cả bàn nộp <strong>3%</strong> (giá đất + vốn công trình).",
+   f:async()=>{ await thuCaBan(q=>taxBase(q)*.03,"thanh tra thuế"); }},
+  {ten:"Vỡ nợ dây chuyền",
+   mo:"Ai đang có dư nợ phải trả ngay <strong>15%</strong> (ít nhất 50$).",
+   f:async()=>{ await thuCaBan(q=>q.bank>0?Math.max(50,q.bank*.15):0,"vỡ nợ dây chuyền"); }},
+  {ten:"Gói cứu trợ",
+   mo:"Người <strong>giá trị ròng thấp nhất</strong> nhận <strong>250$</strong>.",
+   f:async()=>{
+     const s=alive(); if(s.length<2) return;
+     const ng=[...s].sort((a,b)=>netWorth(a)-netWorth(b))[0];
+     ng.cash+=250; say(who(ng)+" nhận "+cr(250)+" tiền cứu trợ — đang bét bảng.",1); }},
+  {ten:"Trúng quy hoạch",
+   mo:"Mỗi người nhận <strong>25$ mỗi ô đất</strong> đang giữ.",
+   f:async()=>{ choCaBan(q=>owned(q).length*25,"đền bù quy hoạch"); }}
+];
+/**
+ * Tới vòng hẹn thì nổ một sự kiện. Gọi từ ĐẦU LƯỢT (takeTurnCore) chứ không từ
+ * nextTurn(): hiệu ứng tức thì phải `await` vì có thể làm ai đó phá sản, mà
+ * `nextTurn()` là hàm đồng bộ và được gọi không-await ở nhiều chỗ (cả 4 bộ
+ * test) — biến nó thành async là mấy lời hứa chạy lạc, lỗi cực khó lần.
+ */
+async function suKienDenHen(){
+  if(S.round>=S.skNext){
+    /* Đang có hiệu ứng KÉO DÀI thì chỉ bốc trong nhóm TỨC THÌ. Hai lý do, và
+       lý do thứ hai mới là lý do thật:
+         · hai hiệu ứng kéo dài chồng nhau thì không ai lần ra nổi tiền thuê
+           đang nhân mấy, nhật ký cũng không giải thích được;
+         · bản đầu tôi viết `if(!S.sk && ...)` tức HOÃN sự kiện lại cho tới khi
+           hiệu ứng cũ hết — đo ra khoảng cách dài nhất **21 vòng**, phá đúng
+           cam kết "tối đa 20 vòng phải có một sự kiện". Hoãn là sai; bốc sang
+           nhóm tức thì mới vừa giữ được cam kết vừa không chồng hiệu ứng. */
+    let chon=SUKIEN.filter(e=>e.ten!==S.skDa[S.skDa.length-1]);
+    if(S.sk) chon=chon.filter(e=>!e.keo);
+    const e=chon[Math.random()*chon.length|0];
+    S.skDa.push(e.ten); if(S.skDa.length>4) S.skDa.shift();
+    S.skNext=henSuKien();
+    say('<strong class="dr">SỰ KIỆN &mdash; '+e.ten.toUpperCase()+'</strong>: '+e.mo,1);
+    if(e.keo){
+      const k=e.keo();
+      S.sk={ten:e.ten,lai:k.lai||0,thue:k.thue||1,camXay:!!k.camXay,het:S.round+k.so};
+      renderAll();
+    } else {
+      renderAll();
+      await e.f();
+    }
+    pushLater();
+  }
+  // hết hạn hiệu ứng kéo dài
+  if(S.sk && S.round>S.sk.het){
+    say("<strong>"+S.sk.ten+"</strong> đã qua — mọi thứ trở lại bình thường.",1);
+    S.sk=null; renderAll(); pushLater();
+  }
+}
+
 /* ===================== THẺ CHUNG — CẢ BÀN CÙNG CHỊU =====================
    Một người bốc, mọi người còn sống đều dính. Vì sao cần: ván dài thì người
    dẫn đầu gần như không còn gì cản, giữa ván là đoán được ai thắng. Thẻ chung
@@ -1645,6 +1746,7 @@ function marginCall(p){
  * thuê khi chưa xây (mục 3 bảng luật).
  */
 function canBuild(p,i){
+  if(S.sk&&S.sk.camXay) return false;       // đình công xây dựng
   const c=BOARD[i],pr=S.props[i];
   if(c.t!=="p"||pr.own!==p.id||pr.mortg) return false;
   if(pr.houses>=CFG.maxHouse) return false;
@@ -1656,6 +1758,7 @@ function canBuild(p,i){
  * giữ 1 ô Hồng + 1 ô Cam là 1/3 của mỗi bộ, chưa đủ bộ nào.
  */
 function buildBlock(p,i){
+  if(S.sk&&S.sk.camXay) return "đang "+S.sk.ten.toLowerCase()+" — chưa xây được";
   const c=BOARD[i], pr=S.props[i];
   if(c.t!=="p") return "ô này không xây được";
   if(pr.own!==p.id) return "không phải đất của bạn";
@@ -2340,6 +2443,11 @@ async function takeTurnCore(){
   if(p.dead){ nextTurn(); return; }
   S.buildAt=-1;          // giay phep xay chi co gia tri trong luot vua dung vao
   S.busy=true; renderAll();
+
+  // Sự kiện tự sinh: tới vòng hẹn thì nổ trước khi tung xúc xắc, để người chơi
+  // biết luật đang đổi TRƯỚC khi ra quyết định của lượt này.
+  await suKienDenHen();
+  if(p.dead||S.phase==="over") return endTurnPhase(p,false);
 
   // Đất thế chấp quá hạn: hỏi giải chấp, không giải thì đấu giá NGAY ĐẦU LƯỢT
   // rồi chủ đất mới tung xúc xắc.
@@ -4729,7 +4837,15 @@ function renderTape(){
   $("tape").innerHTML=[
     ["Vòng",S.limit?S.round+"/"+S.limit:S.round],
     ["Thị trường",`<span class="mk-${S.market}">${m.vn}</span>`],
-    ["Hệ số thuê","×"+m.rent.toFixed(2)],
+    /* Hệ số thuê phải là hệ số THẬT SỰ đang áp, tức gồm cả sự kiện. Chỉ hiện
+       phần của thị trường là dải băng nói dối: đang "Sốt đất ×1,3" mà ô này
+       vẫn ghi ×1,00 thì người chơi tính tiền thuê sai. */
+    ["Hệ số thuê","×"+(m.rent*((S.sk&&S.sk.thue)||1)).toFixed(2)],
+    /* Sự kiện đang có hiệu lực. KHÔNG đếm ngược tới sự kiện KẾ: biết trước còn
+       mấy vòng nữa thì hết bất ngờ, mà bất ngờ mới là lý do có nó. */
+    ["Sự kiện", S.sk
+      ? `<span class="mk-recession">${esc(S.sk.ten)}</span> <span class="num">còn ${Math.max(0,S.sk.het-S.round+1)} vòng</span>`
+      : '<span style="color:var(--ink-3)">—</span>'],
     ["Lãi suất của bạn",pct(bankRate(p))],
     ["Hạng tín dụng",rt.let],
     ["Đòn bẩy",pct(Math.min(leverage(p),2))],
@@ -5371,6 +5487,18 @@ function openRules(){
       'dồn đất rồi giải thể để bơm tiền sang nhau.</li></ul>'+
     '<p>Chỉ bấm được <b>trong lượt của mình</b> (máy chủ chỉ nhận lệnh của người đang đến lượt), '+
     'và có bảng hỏi lại &mdash; bấm rồi thì không có đường về trong ván này.</p>'+
+
+    '<h4>12 &middot; Sự kiện giữa ván</h4>'+
+    '<p><b>Tự sinh, không ai bốc.</b> Cứ <b>'+CFG.skMin+'&ndash;'+CFG.skMax+' vòng</b> lại nổ một '+
+    'sự kiện cho cả bàn &mdash; random, nhưng <b>tối đa '+CFG.skMax+' vòng phải có một cái</b>. '+
+    'Khác thẻ <span class="dr">CẢ BÀN</span> ở chỗ thẻ thì phải dừng vào ô thẻ mới bốc được, '+
+    'còn cái này tự đến.</p>'+
+    '<table><tr><th>Sự kiện</th><th>Làm gì</th></tr>'+
+    SUKIEN.map(e=>'<tr><td>'+e.ten+'</td><td>'+e.mo+'</td></tr>').join("")+
+    '</table>'+
+    '<p>Sự kiện <b>kéo dài</b> hiện ở dải băng trên cùng kèm số vòng còn lại, và hệ số thuê '+
+    'trên dải băng đã gồm cả nó. Đang có hiệu ứng kéo dài thì sự kiện tới chỉ bốc trong nhóm '+
+    '<b>tức thì</b> &mdash; hai hiệu ứng chồng nhau thì không ai lần ra nổi tiền thuê đang nhân mấy.</p>'+
 
     '<h4>12 &middot; Chu kỳ kinh tế</h4>'+
     '<p>Mỗi vòng thị trường đổi trạng thái. Cú siết kép của suy thoái: đúng lúc khó thu tiền '+
