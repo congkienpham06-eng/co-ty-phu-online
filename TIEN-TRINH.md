@@ -491,6 +491,43 @@ hơn**. Mốc gợi ý trong sảnh chờ lấy từ số này.
   Đo hai tab: máy ngồi xem gọi `xemThe` **1 lần**, lá thẻ 3D hiện rồi tự cất,
   `btnManage` vẫn bấm được suốt — không bị chặn.
 
+- **MẤT HOẠT ẢNH MÀ BÀN CỜ VẪN HIỆN = `prefers-reduced-motion`, KHÔNG PHẢI
+  THREE.JS.** Hai triệu chứng này rất dễ lẫn, mà nguyên nhân khác hẳn nhau —
+  đã đoán nhầm một lần và sửa nhầm chỗ:
+
+  | Thấy gì | Nguyên nhân |
+  |---|---|
+  | **Bàn cờ trắng trơn**, không bấm được gì | `THREE` không nạp được (xem mục dưới) |
+  | Bàn cờ hiện bình thường, chỉ **xúc xắc không lăn, quân nhảy thẳng ô, thẻ không bay** | **`prefers-reduced-motion:reduce`** |
+
+  `RM()` trong khối 3D chặn đúng bốn chỗ: xúc xắc (`roll3d`), quân đi (`hop`),
+  quân bay (`glide`), lá thẻ (`drawCard`/trả thẻ). Đúng và chỉ đúng mấy thứ
+  người chơi kể ra.
+
+  Windows 11 tắt **Cài đặt → Trợ năng → Hiệu ứng hình ảnh → Hiệu ứng động** là
+  cờ đó bật. Nhiều người tắt cho máy yếu đỡ giật, máy công ty/trường có khi tắt
+  sẵn — nên đây **không phải ca hiếm**, và game thì bỏ hoạt ảnh **mà không nói
+  một chữ**: nhìn vào chỉ thấy "máy tao không có animation", không ai đoán ra là
+  do một cài đặt của hệ điều hành.
+
+  Giờ có ô **Hoạt ảnh** trên thanh trên: *Theo máy* (mặc định, vẫn tôn trọng
+  trợ năng) · *Luôn bật* · *Luôn tắt*. Nhớ theo máy trong `localStorage`, cùng
+  kiểu với cỡ chữ và âm lượng. **Giữ mặc định là "theo máy"** — người bật giảm
+  chuyển động thường có lý do thật (say xe khi nhìn chuyển động), đừng ép họ.
+
+  Đo trong trình duyệt bằng cách ép `matchMedia` báo `reduce:true` (dựng lại
+  đúng máy người chơi), rồi **bấm giờ `B3.hop` đi 5 ô**:
+
+  | Ô chọn | Thời gian đi 5 ô |
+  |---|---|
+  | Theo máy | **0 ms** — nhảy thẳng, đúng triệu chứng đã báo |
+  | Luôn bật | **1.327 ms** — chạy thật, dù máy vẫn bảo giảm |
+  | Luôn tắt | 0 ms |
+
+  > Bấm giờ là cách đo duy nhất ở đây: `RM()` nằm trong closure của `B3`, gọi
+  > thẳng từ ngoài không được. Nhưng `B3.hop` có trong API, mà hoạt ảnh thật thì
+  > **tốn thời gian** — 5 ô × 250 ms. Bị bỏ qua thì trả về gần 0 ms.
+
 - **THREE.JS: BẢN TRONG REPO TRƯỚC, CDN CHỈ LÀ ĐƯỜNG LUI.** Người đầu tiên tải
   folder về gặp ngay: *"một số máy chạy bình thường, một số máy không có bot lẫn
   hoạt ảnh"*. Không phải máy yếu, không phải game hỏng — **cdnjs bị chặn** (mạng

@@ -720,6 +720,13 @@ body{overflow:hidden}
           <option value="60">60 giây</option>
         </select>
       </label>
+      <label class="pick" id="pickMotion" title="Hoạt ảnh xúc xắc lăn, quân đi từng ô, rút thẻ. Mặc định nghe theo cài đặt của máy — Windows tắt hiệu ứng chuyển động là game cũng tắt theo. Nhớ theo máy này.">Hoạt ảnh
+        <select id="hoatAnh">
+          <option value="">Theo máy</option>
+          <option value="bat">Luôn bật</option>
+          <option value="tat">Luôn tắt</option>
+        </select>
+      </label>
       <button class="ghost" id="btnSound" title="Tiếng động, giọng đọc đến lượt, nhạc nền. Mọi thứ nhớ theo máy này."></button>
       <button class="ghost" id="btnLog">Sổ sách</button>
       <button class="ghost" id="btnRail">Ẩn bảng</button>
@@ -3136,7 +3143,20 @@ const B3=(()=>{
   let pawnSig="";                  // chữ ký danh sách người chơi, để khỏi dựng lại vô ích
   const shown={}, moving={};       // ô mà mỗi quân ĐANG được vẽ ở đó / đang chạy hoạt ảnh
   let armed=null;        // {k, res} — đang chờ người chơi bấm vào chồng thẻ
-  const RM=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+  /**
+   * Có BỎ QUA hoạt ảnh không. Mặc định nghe theo cài đặt trợ năng của máy —
+   * đó là cách đúng, người bật "giảm chuyển động" thường có lý do thật.
+   *
+   * Nhưng mặc định ấy là một cái bẫy đã gặp thật: Windows 11 tắt "Animation
+   * effects" (nhiều người tắt cho máy yếu đỡ giật, máy công ty có khi tắt sẵn)
+   * là game **mất sạch hoạt ảnh xúc xắc / quân đi / rút thẻ mà không nói một
+   * chữ**. Người chơi nhìn vào chỉ thấy "máy tao không có animation", không
+   * đời nào đoán ra là do một cài đặt của Windows. Nên cho ép bật/tắt, nhớ
+   * theo máy — cùng kiểu với âm lượng và cỡ chữ.
+   */
+  const RM=()=>HOAT_ANH==="tat" ? true
+              : HOAT_ANH==="bat" ? false
+              : matchMedia("(prefers-reduced-motion:reduce)").matches;
   const tok=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim()||"#888";
 
   /**
@@ -4709,6 +4729,11 @@ function myMove(){
      · chỉ đếm ở pha "acted" — pha "roll" là chưa tung, tự bỏ lượt là vô lý. */
 let TU_HET=0;              // số giây, 0 = tắt
 try{ TU_HET=+(localStorage.getItem("ctp-tu-het")||0)||0; }catch(_){}
+/* "" = nghe theo máy (prefers-reduced-motion) · "bat" = ép bật · "tat" = ép tắt.
+   Xem RM() trong khối 3D để biết vì sao phải có cái ép này. */
+let HOAT_ANH="";
+try{ HOAT_ANH=localStorage.getItem("ctp-hoat-anh")||""; }catch(_){}
+if(HOAT_ANH!=="bat"&&HOAT_ANH!=="tat") HOAT_ANH="";
 let henHetLuot=null, conLai=0;
 function dungDemLuot(){
   if(henHetLuot){ clearInterval(henHetLuot); henHetLuot=null; }
@@ -6059,6 +6084,15 @@ $("tuHetLuot").onchange=e=>{
   try{ TU_HET?localStorage.setItem("ctp-tu-het",String(TU_HET))
              :localStorage.removeItem("ctp-tu-het"); }catch(_){}
   dungDemLuot(); renderAll();
+};
+$("hoatAnh").value=HOAT_ANH;
+$("hoatAnh").onchange=e=>{
+  HOAT_ANH=e.target.value==="bat"||e.target.value==="tat"?e.target.value:"";
+  try{ HOAT_ANH?localStorage.setItem("ctp-hoat-anh",HOAT_ANH)
+              :localStorage.removeItem("ctp-hoat-anh"); }catch(_){}
+  say(HOAT_ANH==="bat"?"Hoạt ảnh: <strong>luôn bật</strong> trên máy này."
+     :HOAT_ANH==="tat"?"Hoạt ảnh: <strong>luôn tắt</strong> trên máy này."
+     :"Hoạt ảnh: nghe theo cài đặt của máy.");
 };
 $("uiSize").value=String(UI_TAY||0);
 $("uiSize").onchange=e=>datHeSoTay(e.target.value);
