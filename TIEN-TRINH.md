@@ -491,6 +491,41 @@ hơn**. Mốc gợi ý trong sảnh chờ lấy từ số này.
   Đo hai tab: máy ngồi xem gọi `xemThe` **1 lần**, lá thẻ 3D hiện rồi tự cất,
   `btnManage` vẫn bấm được suốt — không bị chặn.
 
+- **THREE.JS: BẢN TRONG REPO TRƯỚC, CDN CHỈ LÀ ĐƯỜNG LUI.** Người đầu tiên tải
+  folder về gặp ngay: *"một số máy chạy bình thường, một số máy không có bot lẫn
+  hoạt ảnh"*. Không phải máy yếu, không phải game hỏng — **cdnjs bị chặn** (mạng
+  trường, DNS lọc, chặn quảng cáo) nên `THREE` không tồn tại, `B3.ready=false`,
+  bàn cờ không dựng. Mà **nút tung xúc xắc nằm trong WebGL**, nên mất bàn cờ là
+  mất luôn cả đường bấm: nhìn vào đúng như ván đứng hình.
+
+  `mkclient.py` đã ghi sẵn cái bẫy này từ lâu và bản `public/index.html` thì an
+  toàn (lấy `three.min.js` cùng gốc với trang) — nhưng **bản gốc `src/` vẫn ghim
+  CDN**, mà đó lại đúng là file người tải folder về bấm đúp để chơi với bot.
+  Giờ `src/` nạp `../public/three.min.js` trước, hỏng mới lui về CDN, hỏng cả hai
+  thì **in ra màn hình một bảng nói phải làm gì** thay vì để trắng trơn.
+
+  Đo thật trong trình duyệt, cả ba cảnh:
+
+  | Cảnh | Kết quả |
+  |---|---|
+  | Có bản local | nạp đúng 1 file `../public/three.min.js`, r128, `B3.ready=true`, có canvas |
+  | Local 404 | tự thêm thẻ CDN, THREE vẫn có, `B3.ready=true`, ván chạy |
+  | Hỏng cả hai | hiện bảng *"Không nạp được thư viện 3D"*, không màn hình trắng |
+
+  > **Giả lập "local 404" phải đặt file sâu ít nhất 2 cấp.** Đặt ở gốc dự án thì
+  > trình duyệt **kẹp `..` lại ở root**, `../public/three.min.js` vẫn giải đúng ra
+  > file thật — thử ở đó là thấy "pass" mà thật ra chưa chạy qua nhánh nào.
+  >
+  > **ĐỪNG viết chuỗi thẻ script trống ra, kể cả trong ghi chú.** `tools/build.cjs`
+  > cắt phần JS bằng `indexOf` đúng chuỗi đó; viết nó trong comment là cắt nhầm từ
+  > chỗ comment và **cả bốn bộ test nạp phải nửa file**. Mắc ngay lúc viết khối
+  > này. Nên mấy thẻ ở đó đều mang thuộc tính (`data-three-cdn`, `data-three-check`).
+  >
+  > Và trong `mkclient.py`, chỗ cắt khối phải **neo bằng cả thẻ**
+  > `<script data-three-check>` chứ không bằng mỗi tên thuộc tính: ghi chú phía
+  > trên có nhắc tên ấy, tìm trơn là trúng vào comment, điểm cắt nhảy về trước
+  > khối và bản server **còn nguyên đường lui CDN**. Cũng mắc một lần.
+
 - **ÂM THANH TỰ TỔNG HỢP, KHÔNG TẢI FILE.** Tiếng quân đi, rút thẻ, cất thẻ, đổ
   xúc xắc — tất cả dựng bằng Web Audio ngay trong trang. Hai lý do, cả hai là
   bài học của chính dự án này:

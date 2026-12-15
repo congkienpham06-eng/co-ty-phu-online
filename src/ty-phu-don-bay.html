@@ -818,7 +818,37 @@ body{overflow:hidden}
 
 <div class="scrim" id="scrim" hidden><div class="modal" id="modal"></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- three.js — BẢN TRONG REPO TRƯỚC, CDN chỉ là ĐƯỜNG LUI.
+     Mạng trường / mạng công ty chặn cdnjs là chuyện thường, mà hỏng kiểu đó
+     KHÔNG có một dấu hiệu nào: THREE không tồn tại -> B3.init() nổ -> cả khối
+     script chết theo -> bàn cờ trắng trơn, bot đứng im, không một hoạt ảnh nào.
+     Đúng triệu chứng người đầu tiên tải folder về gặp phải, và nhìn vào thì
+     tưởng game hỏng chứ không ai đoán ra là thiếu một thư viện.
+     Đường dẫn ../public/ để bấm đúp file này trong thư mục dự án là chạy được
+     NGAY CẢ KHI KHÔNG CÓ MẠNG. mkclient.py thay cả khối này bằng đúng một thẻ
+     trỏ three.min.js nằm cạnh index.html.
+     ĐỪNG để một thẻ script TRỐNG (không thuộc tính) ở đây, và đừng viết
+     chuỗi ấy ra ngay cả trong ghi chú này: tools/build.cjs cắt phần JS bằng
+     indexOf của đúng chuỗi đó, nên nó sẽ cắt nhầm từ chỗ này và cả bốn bộ test
+     nạp phải nửa file. Vừa mắc lại một lần ngay lúc viết khối này. Nên mấy thẻ
+     dưới đều mang thuộc tính (data-three-cdn, data-three-check). -->
+<script src="../public/three.min.js"></script>
+<script data-three-cdn>
+if(typeof THREE==="undefined")
+  document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+</script>
+<script data-three-check>
+/* Cả hai đường đều hỏng thì PHẢI NÓI RA. Màn hình trắng không cho người chơi
+   biết phải làm gì, còn lỗi thật thì nằm im trong Console - không ai mở. */
+if(typeof THREE==="undefined") document.write('<div style="position:fixed;inset:0;z-index:99999;'
+  +'background:#14110e;color:#f3ece2;font:16px/1.7 system-ui,sans-serif;padding:8vh 6vw">'
+  +'<h2 style="font-size:22px;margin:0 0 14px">Không nạp được thư viện 3D (three.js)</h2>'
+  +'<p>Bàn cờ dựng hoàn toàn bằng three.js. Thiếu nó thì không vẽ được gì, bot cũng không đi.</p>'
+  +'<p><b>Cách sửa:</b> giữ nguyên cấu trúc thư mục đã tải về — file này phải nằm trong '
+  +'<code>src/</code>, và cạnh <code>src/</code> phải có <code>public/three.min.js</code>. '
+  +'Chép riêng mỗi file HTML này ra chỗ khác là hỏng đúng kiểu đang thấy.</p>'
+  +'<p>Hoặc nối mạng rồi tải lại trang: có mạng thì nó tự lấy bản dự phòng từ CDN.</p></div>');
+</script>
 <script>
 "use strict";
 /* ============================ BÀN CỜ ============================ */

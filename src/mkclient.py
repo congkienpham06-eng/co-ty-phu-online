@@ -140,8 +140,22 @@ s = s[:a] + NEW_NET + s[b:]
 # **máy đó mất sạch hoạt ảnh**: quân cờ nhảy thẳng sang ô mới, xúc xắc không
 # lăn. Cùng một phòng mà máy này có máy kia không, chẳng liên quan máy khỏe
 # hay yếu. Lấy cùng gốc với trang thì trang mở được là file này chắc chắn tải.
-s = s.replace('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>',
-              '<script src="three.min.js"></script>')
+# Bản gốc giờ nạp ../public/three.min.js TRƯỚC rồi mới lui về CDN, kèm một
+# khối báo lỗi ra màn hình khi cả hai đường đều hỏng. Bản server thì
+# three.min.js nằm ngay cạnh index.html và luôn có, nên cắt gọn cả khối đó về
+# đúng một thẻ.
+#
+# Neo bằng CẢ THẺ '<script data-three-check>' chứ không bằng mỗi tên thuộc
+# tính: ghi chú trong bản gốc có nhắc tên hai thuộc tính ấy, nên tìm theo tên
+# trơn là trúng vào comment -> điểm cắt nhảy về TRƯỚC khối, chỉ thay được đúng
+# cái thẻ đầu, còn nguyên đường lui CDN trong bản server. Đã mắc một lần.
+_i = s.index('<!-- three.js')
+_j = s.index('</script>', s.index('<script data-three-check>')) + len('</script>')
+_note = ('<!-- three.js lấy từ CHÍNH server này, không qua CDN: trang mở được thì '
+         'file này chắc chắn tải được.' + chr(10) +
+         '     Vì sao phải thế, và đường lui cho bản mở bằng file:// — xem bản gốc '
+         'src/ty-phu-don-bay.html. -->' + chr(10))
+s = s[:_i] + _note + '<script src="three.min.js"></script>' + s[_j:]
 
 s = s.replace('<button class="segb on" id="mLocal">Với bot</button>',
               '<button class="segb" id="mLocal">Với bot</button>')
