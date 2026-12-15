@@ -636,4 +636,230 @@ await T("bảng Luật chơi có nhắc đủ các luật mới", ()=>{
   for(const [ten,re] of phai)
     if(!re.test(h)) throw new Error("Luật chơi chưa nhắc: "+ten);
 }, true);
+/* Thế chấp phải THỰC SỰ đẻ ra tiền mặt khi đang bị ép trả nợ.
+   CFG.mortgage và CFG.limitRatio đều là 50%: thế chấp thu 50% giá đất nhưng hạn
+   mức cũng tụt đúng 50% giá đất. Nếu marginCall() chạy ngay giữa phiên huy động
+   vốn thì người đã vay chạm trần — tức đúng người đang phải thế chấp — bị siết
+   lại đúng bằng số vừa thu, tiền mặt không nhúc nhích, và cứ thế bán sạch gia
+   sản rồi phá sản vì một món nợ nhỏ. Đã từng như vậy. */
+await T("thế chấp giữa phiên huy động vốn thì tiền mặt phải tăng thật", async()=>{
+  const S2=M.getS();
+  S2.props.forEach(x=>{x.own=null;x.houses=0;x.mortg=false;x.frozen=0;});
+  const nhom={}; M.BOARD.forEach((c,i)=>{ if(c.t==="p") (nhom[c.g]=nhom[c.g]||[]).push(i); });
+  const b=S2.players[1];
+  b.dead=false; b.cash=0; b.bank=0; b.debts=[];
+  // giữ ĐỦ mọi bộ màu -> botRaise không còn "đất lẻ" để bán, buộc phải thế chấp
+  Object.keys(nhom).forEach(k=>nhom[k].forEach(i=>{S2.props[i].own=b.id;}));
+  M.doBorrow(b, M.headroom(b));          // vay chạm trần: headroom về 0
+  b.cash=0;                              // rồi tiêu hết, trắng tay nhưng còn đất
+  if(M.headroom(b)!==0) throw new Error("chưa chạm trần hạn mức, cảnh dựng sai");
+  const no=200, taiSan=M.assets(b);
+  if(taiSan<M.debtTotal(b)+no) throw new Error("cảnh dựng sai: demand() sẽ cho phá sản ngay");
+  const moc=S2.log.length;
+  const kq=await M.demand(b,no,{reason:"thuê"});
+  if(kq!=="paid") throw new Error("còn "+Math.round(taiSan)+"$ tài sản mà trả "+no+"$ không nổi -> "+kq);
+  if(!S2.props.some(x=>x.own===b.id)) throw new Error("bán sạch cả gia sản chỉ để trả "+no+"$");
+  const siet=S2.log.slice(moc).filter(l=>/MARGIN CALL/.test(l.html)).length;
+  if(siet>1) throw new Error("margin call chạy "+siet+" lần — phải hoãn tới sau khi trả xong nợ");
+}, true);
+
+/* Thứ tự lượt bốc ngẫu nhiên nên người mở màn có thể là bot. Chỗ duy nhất tự
+   gọi takeTurn() cho bot là cuối nextTurn(), mà ván vừa dựng thì chưa ai gọi
+   nextTurn() lần nào -> bàn cờ đứng im, và renderBar() cũng không bật xúc xắc
+   cho người thật bấm thay (nó đòi S.cur===myId). Với 3 người là 2/3 số ván
+   treo ngay từ nước đầu. Đã từng như vậy. */
+await T("bot mở màn thì có người đá nhịp đầu, bàn cờ không đứng im", async()=>{
+  M.newGame();
+  const S2=M.getS();
+  const bot=S2.players.findIndex(x=>x.bot);
+  S2.cur=bot; S2.oi=S2.order.indexOf(bot); S2.phase="roll"; S2.busy=false; S2.rollNo=0;
+  if(!M.botMoMan()) throw new Error("bot mở màn mà không máy nào nhận đá nhịp");
+  // kickBotMoMan() tự tắt khi không có window (harness tự lái lượt), nên mượn
+  // tạm một window rỗng để đi đúng đường của trình duyệt thật.
+  const w=globalThis.window; globalThis.window={};
+  try{
+    if(!M.kickBotMoMan()) throw new Error("đã đúng cảnh mà vẫn không đá");
+    await new Promise(r=>setTimeout(r,900));     // nhịp đá là 520ms
+  } finally { if(w===undefined) delete globalThis.window; else globalThis.window=w; }
+  if(S2.rollNo===0) throw new Error("đá rồi mà bot vẫn không tung xúc xắc");
+
+  // Mặt còn lại: người thật mở màn thì KHÔNG được tự đi hộ.
+  M.newGame();
+  const S3=M.getS();
+  S3.cur=0; S3.oi=S3.order.indexOf(0); S3.phase="roll"; S3.busy=false;
+  if(M.botMoMan()) throw new Error("lượt của người thật mà máy lại tự đi hộ");
+}, true);
+
+/* Nút KHÔNG ĐƯỢC biến mất chỉ vì lúc này chưa bấm được — phải mờ kèm lý do.
+   Nút vắng mặt thì người chơi không phân biệt được "không được phép" với
+   "game quên làm", và hai cảnh dưới đây đều gặp thật:
+     · vừa thế chấp để trả nợ xong -> hết tiền -> nút Giải chấp BIẾN MẤT, mà
+       dòng mô tả vẫn hứa "chỉ giải chấp được";
+     · đất có nhà -> không có nút Thế chấp lẫn Bán, không một chữ giải thích,
+       trong khi ô bên cạnh chưa xây thì lại có. */
+await T("nút chưa bấm được thì mờ kèm lý do, không biến mất", ()=>{
+  M.newGame();
+  const G=M.getS(), q=G.players[0];
+  G.props[6].own=0;                       // ô sẽ thế chấp
+  G.props[8].own=0; G.props[8].houses=2;  // ô có công trình
+  M.doMortgage(q,6);
+  q.cash=0;                               // trắng tay: chưa giải chấp nổi
+  M.openManage();
+  const h=M.getCapture()||"";
+  const nut=k=>{
+    const m=h.match(new RegExp('<button[^>]*data-'+k+'[^>]*>','i'));
+    return m?m[0]:null;
+  };
+
+  // ô đã thế chấp, không đủ tiền: nút vẫn phải có, phải mờ, phải nói thiếu bao nhiêu
+  const rd=nut('rd="6"');
+  if(!rd) throw new Error("hết tiền là nút Giải chấp biến mất — đúng lỗi đang sửa");
+  if(!/disabled/.test(rd)) throw new Error("không đủ tiền mà nút Giải chấp vẫn bấm được");
+  const thieu=Math.round(M.BOARD[6].p*M.CFG.redeem)-q.cash;
+  if(h.indexOf("thiếu")<0 || h.indexOf(String(thieu))<0)
+    throw new Error("không nói thiếu bao nhiêu nữa mới giải chấp được");
+
+  // ô có công trình: Thế chấp và Bán phải HIỆN, mờ, và có lý do bằng chữ
+  for(const [k,ten] of [['m="8"',"Thế chấp"],['s="8"',"Bán"]]){
+    const b=nut(k);
+    if(!b) throw new Error("đất có công trình thì nút "+ten+" biến mất, không một chữ giải thích");
+    if(!/disabled/.test(b)) throw new Error("đất có công trình mà nút "+ten+" vẫn bấm được");
+  }
+  if(h.indexOf("bán công trình trước")<0)
+    throw new Error("không nói vì sao đất có công trình chưa thế chấp / bán được");
+
+  // và luật cũ vẫn giữ: đã thế chấp thì KHÔNG có Thế chấp / Bán / Đấu giá
+  for(const k of ['m="6"','s="6"','auc="6"'])
+    if(h.indexOf('data-'+k)>=0) throw new Error("đất đang thế chấp mà vẫn hiện nút data-"+k);
+}, true);
+
+
+/* ===== GIẢI THỂ =====
+   Rút khỏi ván giữa đường. Ba thứ dễ vỡ nhất, test khoá từng cái:
+     · **lượt phải tự sang người kế** — y hệt cái bẫy của phá sản: người vừa
+       rút không bấm được *Kết thúc lượt* (myMove() chặn người đã chết) mà
+       người khác thì chưa tới lượt để bấm hộ -> ván đứng im vĩnh viễn;
+     · **đất KHÔNG đóng băng** — đây là chỗ khác phá sản, lỡ tay copy nhánh
+       phá sản là đất nằm đắp chiếu;
+     · **tiền còn lại không chảy sang ai** — chia là mở đường tiếp tay.
+   Cả ba người đều để là NGƯỜI THẬT: bot thì nextTurn() hẹn giờ takeTurn()
+   chạy lén sau khi test xong. */
+await T("giải thể: trả hết, đất về sàn không đóng băng, lượt tự sang người kế", ()=>{
+  M.newGame();
+  const G=M.getS();
+  G.players.forEach(x=>{x.bot=false;});
+  const p=G.players[0], c=G.players[1];
+  G.cur=0; G.oi=G.order.indexOf(0); G.phase="acted";
+  [1,3,6,8].forEach(i=>{G.props[i].own=0;});
+  G.props[6].houses=2;                    // công trình phải bị phá dỡ
+  G.props[8].mortg=true;                  // ô thế chấp: ngân hàng siết, thu 0$
+  p.cash=150; p.bank=150;      // đủ trả cả 150 ngân hàng + 200 chủ nợ
+  p.debts.push({to:1,amount:200,rate:.14,bornGo:0,reason:"thuê"});
+  const truoc=c.cash, so=M.giaiTheSo(p);
+  if(so.nO!==4) throw new Error("đếm sai số ô: "+so.nO);
+  if(so.thieu) throw new Error("thế cờ này phải đủ tiền trả, mà báo thiếu "+so.thieu);
+
+  M.giaiThe(p);
+
+  if(!p.dead) throw new Error("giải thể rồi mà vẫn còn sống");
+  if(!p.quit) throw new Error("thiếu cờ quit — bảng theo dõi sẽ ghi 'phá sản'");
+  if(p.cash!==0||p.bank!==0||p.debts.length)
+    throw new Error("sổ sách chưa sạch: cash="+p.cash+" bank="+p.bank+" nợ="+p.debts.length);
+  if(c.cash!==truoc+200) throw new Error("chủ nợ nhận "+(c.cash-truoc)+", cần đủ 200");
+  const con=G.props.filter(x=>x.own===0);
+  if(con.length) throw new Error(con.length+" ô chưa về sàn");
+  for(const i of [1,3,6,8]){
+    const pr=G.props[i];
+    if(pr.frozen>G.turnNo) throw new Error("ô "+i+" bị ĐÓNG BĂNG — giải thể thì không được đóng băng");
+    if(pr.houses) throw new Error("ô "+i+" chưa phá dỡ công trình");
+    if(pr.mortg) throw new Error("ô "+i+" còn cờ thế chấp");
+  }
+  if(G.cur===0) throw new Error("lượt vẫn đứng ở người đã rút — ván treo vĩnh viễn");
+  if(G.phase!=="roll") throw new Error("pha '"+G.phase+"' — phải sang lượt mới");
+}, true);
+
+await T("giải thể lúc nợ nhiều hơn tài sản: chủ nợ mất phần thiếu, không ai được bù", ()=>{
+  M.newGame();
+  const G=M.getS();
+  G.players.forEach(x=>{x.bot=false;});
+  const p=G.players[0], c=G.players[1];
+  G.cur=0; G.oi=G.order.indexOf(0); G.phase="acted";
+  p.cash=0; p.bank=1000;                  // nợ ngân hàng quá tay, không đất nào
+  p.debts.push({to:1,amount:300,rate:.14,bornGo:0,reason:"thuê"});
+  const truoc=c.cash, so=M.giaiTheSo(p);
+  if(so.thieu!==1300) throw new Error("tính thiếu sai: "+so.thieu);
+  M.giaiThe(p);
+  if(c.cash!==truoc) throw new Error("chủ nợ nhận thêm "+(c.cash-truoc)+" từ cái túi rỗng");
+}, true);
+
+await T("giải thể xong mà còn tiền thì số đó rời sàn, không chia cho ai", ()=>{
+  M.newGame();
+  const G=M.getS();
+  G.players.forEach(x=>{x.bot=false;});
+  const p=G.players[0];
+  G.cur=0; G.oi=G.order.indexOf(0); G.phase="acted";
+  p.cash=900; p.bank=0;
+  const tong=G.players.reduce((s,x)=>s+x.cash,0);
+  M.giaiThe(p);
+  const sau=G.players.reduce((s,x)=>s+x.cash,0);
+  if(sau!==tong-900) throw new Error("tổng tiền mặt cả bàn đổi "+(sau-(tong-900))+
+    " — tiền của người rút phải biến mất, không chảy sang ai");
+}, true);
+
+await T("giải thể còn lại một người thì ván kết thúc", ()=>{
+  M.setNPlayers(2); M.newGame();
+  const G=M.getS();
+  G.players.forEach(x=>{x.bot=false;});
+  G.cur=0; G.oi=G.order.indexOf(0); G.phase="acted";
+  M.giaiThe(G.players[0]);
+  if(G.phase!=="over") throw new Error("pha '"+G.phase+"' — còn một người thì phải kết thúc");
+  M.setNPlayers(3);
+}, true);
+
+/* Nút này là cửa một chiều nên phải qua bảng hỏi lại, và theo luật của bảng
+   Quản lý tài sản: ngoài lượt thì MỜ KÈM LÝ DO, không biến mất. */
+await T("bảng quản lý có nút Giải thể: trong lượt bấm được, ngoài lượt mờ kèm lý do", ()=>{
+  M.newGame();
+  const G=M.getS();
+  G.players.forEach(x=>{x.bot=false;});
+  G.props[6].own=0; G.players[0].cash=500;
+
+  G.cur=0; G.oi=G.order.indexOf(0);
+  M.openManage();
+  let h=M.getCapture()||"";
+  let m=h.match(/<button class="mini"[^>]*id="mQuit"[^>]*>/);
+  if(!m) throw new Error("không có nút Giải thể trong bảng quản lý");
+  if(/disabled/.test(m[0])) throw new Error("tới lượt mình mà nút Giải thể vẫn mờ");
+  if(h.indexOf("không đóng băng")<0) throw new Error("không nói rõ đất sẽ không bị đóng băng");
+
+  G.cur=1;
+  M.openManage();
+  h=M.getCapture()||"";
+  m=h.match(/<button class="mini"[^>]*id="mQuit"[^>]*>/);
+  if(!m) throw new Error("ngoài lượt thì nút Giải thể biến mất — phải mờ kèm lý do");
+  if(!/disabled/.test(m[0])) throw new Error("ngoài lượt mà nút Giải thể vẫn bấm được");
+  if(h.indexOf("chờ tới lượt bạn mới giải thể được")<0)
+    throw new Error("nút mờ mà không nói vì sao");
+}, true);
+
+await T("bảng hỏi lại bày đúng con số của giaiTheSo()", ()=>{
+  M.newGame();
+  const G=M.getS();
+  G.players.forEach(x=>{x.bot=false;});
+  const p=G.players[0];
+  G.cur=0; G.oi=G.order.indexOf(0);
+  [1,3].forEach(i=>{G.props[i].own=0;});
+  p.cash=250; p.bank=120;
+  const so=M.giaiTheSo(p);
+  M.xacNhanGiaiThe(p);
+  const h=M.getCapture()||"";
+  for(const [ten,v] of [["thanh lý",so.pot],["nợ ngân hàng",so.bank],["còn lại",so.left]])
+    if(h.indexOf(v.toLocaleString("vi-VN"))<0)
+      throw new Error("bảng hỏi lại không bày "+ten+" ("+v+")");
+  if(h.indexOf("Không lùi lại được")<0) throw new Error("không cảnh báo là không lùi được");
+  if(h.indexOf('id="qGo"')<0||h.indexOf('id="qBack"')<0)
+    throw new Error("thiếu nút Giải thể / Quay lại");
+  if(p.dead) throw new Error("chỉ MỞ bảng hỏi lại mà đã giải thể luôn");
+}, true);
+
 console.log("\n"+ok+" pass, "+fail+" fail");

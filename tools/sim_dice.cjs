@@ -77,11 +77,24 @@ global.document = {
     : t === "span" ? spanEl() : fakeEl("tmp")),
   getElementById: fakeEl,
   addEventListener() {}, removeEventListener() {},
+  // Trình duyệt thật luôn có document.querySelector. WIN_DEF đo mép hai thanh
+  // ngang qua đây để cửa sổ nổi không đè lên chúng — trả về thẻ có
+  // getBoundingClientRect dùng được chứ đừng trả proxy, kẻo ra NaN.
+  querySelector: sel => {
+    const bar = (top, bottom) => ({ getBoundingClientRect: () => ({
+      left: 0, right: 1400, top, bottom, width: 1400, height: bottom - top }) });
+    if (sel === ".tape") return bar(48, 96);
+    if (sel === ".actionbar") return bar(820, 880);
+    return null;
+  },
   querySelectorAll: () => [], activeElement: null,
   fonts: { ready: { then() {} } },
 };
 global.getComputedStyle = () => ({ getPropertyValue: n => TOK[n] || "#808080" });
 global.window = { innerWidth: 1400, innerHeight: 900, devicePixelRatio: 1,
+  // harness này tự gọi takeTurn()/nextTurn(): tắt cú đá mở màn cho bot,
+  // kẻo có một lượt lạc vào giữa hai phép kiểm. Xem kickBotMoMan().
+  tuLaiLuot: true,
   addEventListener() {}, removeEventListener() {} };
 global.devicePixelRatio = 1;
 global.matchMedia = () => ({ matches: false, addEventListener() {} });

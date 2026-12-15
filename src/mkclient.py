@@ -67,7 +67,7 @@ const NET = (() => {
         if(!r.ok){ lastErr = j.error || ("HTTP " + r.status); return false; }
         lastErr = "";
         if(j.seat != null) mySeatIdx = j.seat;
-        return true;
+        return j;              // trả nguyên gói: pushState() cần j.seq thật
       }catch(e){ lastErr = (e && e.message) || "mất kết nối"; return false; }
     });
     return writing;
@@ -111,13 +111,15 @@ const NET = (() => {
 
   const claimSeat = (i, info) => post("join", { name:info.name, color:info.color, shape:info.shape });
   const releaseSeat = () => post("leave", {});
+  // chu ky chung voi ban artifact: (slot, uid). Ban nay chi can uid.
+  const kickSeat = (slot, uid) => post("kick", { ai: uid });
   function push(body){
     if(body && body.phase === "lobby") return post("lobby", {});
     if(body && body.seq === 1 && body.phase === "playing") return post("start", { snap: body.snap });
     return post("state", { snap: body && body.snap });
   }
   return {
-    init, claimSeat, releaseSeat, push, subscribe,
+    init, claimSeat, releaseSeat, kickSeat, push, subscribe,
     get uid(){ return cid; },
     get suggestedName(){ try{ return localStorage.getItem("ctp-name") || ""; }catch(_){ return ""; } },
     get ready(){ return !!cid; },
@@ -131,6 +133,16 @@ const NET = (() => {
 s = s[:a] + NEW_NET + s[b:]
 
 # ---- bỏ nút chế độ "Với bot/Với bạn": trên server thì online là mặc định ----
+# ---- three.js lấy từ CHÍNH SERVER này, không qua CDN ----
+# Bản artifact bắt buộc dùng CDN (không có chỗ để file). Bản server thì có:
+# public/three.min.js, đúng r128 như URL đang ghim. CDN bị chặn (mạng trường,
+# DNS lọc, chặn quảng cáo) là `typeof THREE==="undefined"` -> B3.ready=false ->
+# **máy đó mất sạch hoạt ảnh**: quân cờ nhảy thẳng sang ô mới, xúc xắc không
+# lăn. Cùng một phòng mà máy này có máy kia không, chẳng liên quan máy khỏe
+# hay yếu. Lấy cùng gốc với trang thì trang mở được là file này chắc chắn tải.
+s = s.replace('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>',
+              '<script src="three.min.js"></script>')
+
 s = s.replace('<button class="segb on" id="mLocal">Với bot</button>',
               '<button class="segb" id="mLocal">Với bot</button>')
 s = s.replace('<button class="segb" id="mOnline">Với bạn</button>',

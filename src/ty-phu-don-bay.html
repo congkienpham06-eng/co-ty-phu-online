@@ -1,4 +1,12 @@
 <title>Cờ Tỷ Phú</title>
+<!-- Thiếu thẻ này là điện thoại **giả định trang rộng 980px** rồi thu cả trang
+     nhỏ lại cho vừa: chữ bé tí, nút trôi ra ngoài màn, cuộn được cả hai chiều
+     nên lệch bên này bên nọ. Đã thiếu suốt dự án vì chưa ai mở bằng điện thoại.
+     `viewport-fit=cover` + `env(safe-area-inset-*)` ở CSS: máy có tai thỏ
+     (iPhone X trở đi) không bị khuyết che mất nút ở mép. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600;6..96,700&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -188,13 +196,18 @@ body{overflow:hidden}
 /* Tay nắm co giãn: hai cạnh bên, cạnh dưới, và góc dưới-phải. Cạnh bên quan
    trọng hơn góc — cửa sổ nằm sát mép phải màn hình thì kéo góc không ra. */
 .float-rz{position:absolute;z-index:3;touch-action:none}
-.float-rz.w{left:-3px;top:32px;bottom:12px;width:9px;cursor:ew-resize}
-.float-rz.e{right:-3px;top:32px;bottom:12px;width:9px;cursor:ew-resize}
-.float-rz.s{left:12px;right:18px;bottom:-3px;height:9px;cursor:ns-resize}
-.float-rz.se{right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize}
-.float-rz.se::before{content:"";position:absolute;right:4px;bottom:4px;width:9px;height:9px;
+/* To hơn chỉ để DỄ BẮM. `.float` đang zoom theo `--ui` nên tay nắm cũng co
+   theo: 9px ở `--ui .62` chỉ còn 5,6px thật — không ai trúng được. */
+.float-rz.w{left:-5px;top:32px;bottom:14px;width:13px;cursor:ew-resize}
+.float-rz.e{right:-5px;top:32px;bottom:14px;width:13px;cursor:ew-resize}
+.float-rz.s{left:14px;right:22px;bottom:-5px;height:13px;cursor:ns-resize}
+.float-rz.se{right:0;bottom:0;width:24px;height:24px;cursor:nwse-resize}
+.float-rz.se::before{content:"";position:absolute;right:4px;bottom:4px;width:11px;height:11px;
   border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3)}
 .float-rz.se:hover::before{border-color:var(--ink)}
+/* Hai cạnh bên và cạnh dưới trước đây không có dấu gì — không ai biết là kéo
+   được. Sáng lên khi rê chuột vào. */
+.float-rz.w:hover,.float-rz.e:hover,.float-rz.s:hover{background:var(--ink-3);opacity:.5}
 .float-h{display:flex;justify-content:space-between;align-items:center;gap:8px;
   padding:6px 8px 6px 13px;border-bottom:1px solid var(--rule);
   background:var(--panel-2);cursor:grab;user-select:none;touch-action:none}
@@ -427,6 +440,236 @@ body{overflow:hidden}
   color:var(--ink-3);border:1px solid var(--rule);padding:1px 5px;border-radius:2px}
 .segb:disabled{opacity:.4;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+
+/* ====================== ĐIỆN THOẠI (màn hẹp) ======================
+   Mốc 760px: dưới ngưỡng này là điện thoại dựng hoặc máy bảng nhỏ.
+
+   Bốn thứ phải đổi hẳn chứ không chỉ co nhỏ:
+     1. Thanh nút trên **cuộn ngang** thay vì xuống nhiều dòng. 12 nút trên
+        màn 390px là bốn dòng, ăn hết chỗ của bàn cờ.
+     2. Cửa sổ nổi thành **tấm trượt đáy**: dính mép dưới, rộng hết màn, cao
+        nửa màn. Kéo thả một cửa sổ 360px trong màn 390px là vô nghĩa.
+     3. Bảng (modal) rộng hết màn, kể cả loại "aside" vốn dạt sang mép phải.
+     4. Mọi thứ bấm được đều **cao tối thiểu 40px** — ngón tay không phải con trỏ
+        chuột. Và `touch-action:manipulation` để không dính độ trễ 300ms của
+        thăm dò bấm-đúp trên iOS. */
+/* Điện thoại **nằm ngang** là màn *thấp* (844×390) chứ không *hẹp* — mốc
+   `max-width:760px` không chạm tới nó. Phải thêm `max-height:520px`, bằng không
+   xoay ngang là mất sạch mọi thứ sửa ở dưới. */
+@media (max-width:760px),(max-height:520px){
+  /* tai thỏ / thanh cử chỉ của điện thoại: chừa chỗ ở hai mép và đáy */
+  .wrap{ padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); }
+  .actionbar{ padding-bottom:calc(9px + env(safe-area-inset-bottom)); }
+
+  button,select,input[type=range]{ touch-action:manipulation }
+
+  /* --- thanh trên: một hàng, cuộn ngang --- */
+  .masthead{ flex-wrap:nowrap; gap:8px; padding:6px 10px; overflow:hidden }
+  .mast-right{
+    flex:1 1 auto; min-width:0; flex-wrap:nowrap;
+    overflow-x:auto; overflow-y:hidden;
+    scrollbar-width:none;                    /* Firefox */
+    -webkit-overflow-scrolling:touch;
+    padding-bottom:2px;
+  }
+  .mast-right::-webkit-scrollbar{ display:none }
+  .mast-right > *{ flex:0 0 auto }
+  .brandname{ font-size:15px; flex:0 0 auto }
+  .ghost,.segb{ min-height:38px; padding:8px 12px }
+  .pick select{ min-height:38px }
+
+  /* --- bảng điều khiển dưới --- */
+  .actionbar{ gap:7px }
+  .btn{ min-height:42px; padding:10px 16px }
+  .hint{ display:none }                      /* câu dài, đọc một lần là thuộc */
+  .die{ width:34px; height:34px; font-size:17px }
+
+  /* --- cửa sổ nổi -> tấm trượt đáy ---
+     Đè `!important` vì winPlace() đặt left/top/width/height bằng px trực tiếp
+     vào `style`, không có cách nào khác để CSS thắng. JS cũng biết điều này và
+     tắt phần kéo thả — xem `dtHep()`. */
+  .float-h{ cursor:default; padding:10px 10px 10px 14px }
+  .float-h .ghost{ min-height:34px }
+  .float-rz{ display:none }                  /* không kéo co giãn trên điện thoại */
+
+  /* --- bảng --- */
+  .scrim{ padding:0; align-items:flex-end }
+  .modal{ width:100%!important; max-width:none; max-height:88vh;
+          border-radius:12px 12px 0 0 }
+  .scrim.aside{ padding:0 }
+  .scrim.aside .modal{
+    position:fixed!important; left:0!important; right:0!important;
+    top:auto!important; bottom:0!important; width:auto!important;
+  }
+  .draghandle{ cursor:default; padding-right:20px }
+  .draghandle::after{ display:none }         /* chấm kéo-thả: không kéo được thì đừng bày */
+  .m-h{ padding:13px 16px 11px }
+  .m-b{ padding:13px 16px }
+  .m-f{ padding:11px 16px calc(11px + env(safe-area-inset-bottom)); flex-wrap:wrap }
+  .m-f .btn{ flex:1 1 auto }
+  .mini{ min-height:36px; padding:7px 11px }
+  /* hàng trong bảng: tên trên, nút dưới — ba cột ngang không đủ chỗ */
+  .line{ grid-template-columns:1fr auto; gap:8px }
+  .line-v{ text-align:right }
+  .need>div{ flex:1 1 44% }
+
+  /* --- bàn cờ: trả chỗ tối đa --- */
+  .stage-hud{ left:7px; bottom:7px; gap:5px }
+  .stage-hud .chip:nth-child(2){ display:none }   /* "kéo để xoay" — biết rồi */
+  .stage-cam{ right:7px; bottom:7px }
+  .stage-pan{ right:7px; bottom:46px }
+  .camb{ min-width:34px; min-height:34px }
+  #turnbar{ top:7px; padding:6px 12px; max-width:calc(100% - 14px) }
+  #cardbar{ bottom:7px; padding:7px 10px; max-width:calc(100% - 14px) }
+}
+
+/* ĐIỆN THOẠI DỰNG: cửa sổ nổi thành tấm trượt đáy (bề ngang không còn chỗ
+   để đặt cột bên cạnh bàn cờ). */
+@media (max-width:760px) and (orientation:portrait){
+  .float{
+    left:0!important; right:0!important; width:auto!important;
+    top:auto!important; bottom:0!important;
+    height:min(52vh,420px)!important;
+    border-radius:12px 12px 0 0; border-bottom:0;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+}
+
+/* ĐIỆN THOẠI NẰM NGANG — kiểu chơi chính.
+   844×390: **thừa bề ngang, thiếu chiều cao**. Ngược hẳn màn dọc, nên:
+     · ba thanh ngang bóp hết cỡ — mỗi pixel chiều cao là của bàn cờ;
+     · cửa sổ nổi làm **cột bên phải** thay vì tấm đáy — tấm đáy cao 52vh trên
+       màn 390px là che mất nửa bàn cờ, còn cột phải thì ăn vào chỗ đang thừa;
+     · bảng (modal) cũng dạt phải, không phủ hết màn. */
+@media (orientation:landscape) and (max-height:520px){
+  .masthead{ padding:3px 9px }
+  .brandname{ font-size:13px }
+  .ghost,.segb{ min-height:30px; padding:4px 10px; font-size:11.5px }
+  .pick{ font-size:10px }
+  .pick select{ min-height:30px; font-size:11.5px }
+  .tape{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none }
+  .tape::-webkit-scrollbar{ display:none }
+  .tape-cell{ padding:2px 9px; flex:0 0 auto }
+  .tape-k{ font-size:8px }
+  .tape-v{ font-size:11px }
+  .actionbar{ padding:4px 9px; gap:6px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none }
+  .actionbar::-webkit-scrollbar{ display:none }
+  .actionbar > *{ flex:0 0 auto }
+  .btn{ min-height:32px; padding:6px 13px; font-size:12.5px }
+  .die{ width:28px; height:28px; font-size:14px }
+
+  /* cột bên phải, không phải tấm đáy */
+  .float{
+    left:auto!important; right:0!important;
+    top:0!important; bottom:0!important;
+    width:min(44vw,330px)!important; height:auto!important;
+    border-radius:0; border-right:0;
+    padding-right:env(safe-area-inset-right);
+  }
+  .scrim{ align-items:stretch; justify-items:end }
+  .modal{ width:min(58vw,420px)!important; max-height:100vh; border-radius:0 }
+  .scrim.aside .modal{
+    position:fixed!important; right:0!important; left:auto!important;
+    top:0!important; bottom:0!important; width:min(58vw,420px)!important;
+  }
+  #turnbar{ top:4px; padding:4px 10px }
+  .tb-text{ font-size:12px }
+  #cardbar{ bottom:4px; padding:5px 9px }
+  .cb-text{ font-size:11.5px }
+  .stage-pan{ bottom:40px }
+}
+
+/* Màn rất hẹp (điện thoại nhỏ, 360px trở xuống) */
+@media (max-width:400px){
+  .tape-cell{ padding:4px 9px }
+  .tape-k{ font-size:8.5px }
+  .tape-v{ font-size:12px }
+  .btn{ padding:10px 13px; font-size:13px }
+  .float{ height:min(58vh,440px)!important }
+}
+
+/* Nằm ngang, màn thấp: bàn cờ cần từng pixel chiều cao */
+/* ====================== CO THEO MÀN HÌNH ======================
+   Bàn cờ là thứ phải to nhất; mọi thứ khác là viền. Trên 27" thì thừa chỗ
+   nên không ai để ý, nhưng 14" (khung nhìn ~1280×630, có máy còn ~820×460 vì
+   Windows phóng 150%) thì viền ăn hết: ba thanh ngang ăn 171px trên 464px,
+   cửa sổ "Bảng theo dõi" ăn 43% bề ngang và trọn chiều cao, bàn cờ còn 294px.
+
+   Ba tầng, từ nhẹ tới nặng:
+     1. `--ui`  — hệ số cho PHẦN RUỘT dày chữ (thân cửa sổ nổi, thân bảng).
+     2. màn THẤP  — bóp ba thanh ngang để trả chiều cao lại cho bàn cờ.
+     3. WIN_DEF  — cửa sổ nổi mở lần đầu theo TỈ LỆ khung nhìn, không cứng 356px.
+
+   Dùng `zoom` chứ không sửa từng cỡ chữ: một dòng co đều cả chữ, đệm, viền và
+   khoảng cách, khỏi rơi vài chỗ thành lệch nhau. Nhưng **chỉ zoom PHẦN RUỘT**:
+   `.float` và bảng dạng "aside" đều được JS đặt left/top/width bằng px, zoom lên
+   cái khung là toạ độ kéo thả lệch đúng bằng hệ số — kéo một cái là cửa sổ nhảy. */
+/* Nhãn nút KHÔNG được gãy giữa chừng. Hai lý do:
+     · gãy thì thanh cao gấp đôi — "Hiện bảng" thành hai dòng, mỗi nút một kiểu;
+     · và coThanhNgang() sẽ không đo được bề ngang thật: mục flex co lại cho vừa
+       khung thay vì tràn ra, nên `scrollWidth` luôn bằng `clientWidth`. Có nowrap
+       thì bề rộng tối thiểu của một nút đúng bằng nhãn của nó, nên thanh tràn
+       thật và đo được. `.hint` cố ý để ngoài: đó là câu dài, phải cho xuống dòng. */
+.brandname,.ghost,.segb,.pick,.pick select,.tape-cell,.actionbar .btn{white-space:nowrap}
+.hint{min-width:0}
+
+/* `--ui` do JS đặt (xem heSoMan): LIÊN TỤC theo khung nhìn chứ không nhảy bậc.
+   Bậc breakpoint đã thử và **trượt**: mọi con số `max-width` đều là đoán cỡ màn
+   của người chơi. Số 1 ở đây chỉ là nền cho lúc JS chưa chạy. */
+:root{--ui:1}
+/* Co TOÀN BỘ phần vỏ, không chừa cái nào. Ba thứ dưới đây được JS đặt
+   `left/top/width` bằng px — `.float`, `.modal` dạng aside, và `#tip` — nên
+   JS phải **chia lại cho --ui** lúc ghi (xem UI_HS). Lần trước tôi né ba cái đó
+   cho an toàn, thành ra cửa sổ nổi và bảng vẫn to nguyên. */
+.float,.modal,#tip,#turnbar,#cardbar,.stage-hud,.stage-cam,.stage-pan,#lobby{zoom:var(--ui)}
+/* `#lobby` là `position:fixed;inset:0`. Trong hệ toạ độ đã zoom thì khung nhìn
+   rộng `innerWidth/--ui`, `inset:0` trải hết chỗ đó rồi nhân lại với `--ui` — vẫn
+   phủ đúng khung nhìn. Không có gì trong sảnh được JS đặt toạ độ bằng px nên
+   không phải chia lại như `.float` / `#tip`. */
+/* `100vh` bên trong một phần tử đang zoom cũng bị nhân theo, nên chia lại để
+   bảng vẫn được cao bằng cả khung nhìn. */
+.modal{max-height:calc((100vh - 32px)/var(--ui))}
+
+/* Màn thấp: ba thanh ngang (masthead + tape + actionbar) là thứ duy nhất ăn
+   chiều cao thật của bàn cờ — #stage là `flex:1 1 auto`, bóp viền là bàn cờ
+   nở ra đúng bấy nhiêu. Hai thanh nổi trên bàn cờ (#turnbar, #cardbar) không
+   ăn chiều cao nhưng che mặt bàn nên cũng bóp theo. */
+@media (max-height:760px){
+  .masthead{padding:5px 11px;gap:8px}
+  .brandname{font-size:16px}
+  .ghost{padding:5px 9px}
+  .tape-cell{padding:4px 11px}
+  .tape-k{font-size:9px}
+  .tape-v{font-size:13px}
+  .actionbar{padding:6px 11px;gap:6px}
+  .btn{padding:7px 14px;font-size:12.5px}
+  .hint{font-size:11px}
+  #turnbar{top:8px;padding:5px 12px}
+  .tb-dot{width:10px;height:10px}
+  .tb-text{font-size:13px}
+  #cardbar{bottom:8px;padding:6px 9px}
+  .cb-text{font-size:12.5px}
+  .die{width:30px;height:30px;font-size:16px}
+  .m-h{padding:12px 16px 10px}
+  .m-t{font-size:21px}
+  .m-b{padding:12px 16px}
+  .m-f{padding:10px 16px}
+}
+@media (max-height:620px){
+  .masthead{padding:4px 10px}
+  .brandname{font-size:15px}
+  .tape-cell{padding:3px 9px}
+  .tape-v{font-size:12px}
+  .actionbar{padding:5px 10px}
+  .btn{padding:6px 12px;font-size:12px}
+  .die{width:26px;height:26px;font-size:14px}
+  #turnbar{top:6px}
+  .m-t{font-size:19px}
+  /* dòng gợi ý dài, `flex-wrap` đẩy nó xuống dòng hai là actionbar cao thêm
+     ~26px. Ở cỡ này 26px đáng giá hơn một câu nhắc đọc một lần là thuộc. */
+  .hint{display:none}
+}
 </style>
 
 <div class="wrap">
@@ -453,6 +696,25 @@ body{overflow:hidden}
         <button class="segb" id="dice1">1 cục</button>
         <button class="segb on" id="dice2">2 cục</button>
       </div>
+      <label class="pick" id="pickUI" title="Cỡ chữ và nút của giao diện. Tự động thì tính theo khung nhìn — nhưng trình duyệt không biết màn bạn to bao nhiêu inch, nên chỉnh tay vẫn đúng hơn. Nhớ theo máy này.">Cỡ
+        <select id="uiSize">
+          <option value="0">Tự động</option>
+          <option value="1">100%</option>
+          <option value="0.9">90%</option>
+          <option value="0.8">80%</option>
+          <option value="0.7">70%</option>
+        </select>
+      </label>
+      <label class="pick" id="pickAuto" title="Hết lượt mà quên bấm thì tự chuyển sau chừng này giây. Nhớ theo máy này.">Tự hết lượt
+        <select id="tuHetLuot">
+          <option value="0">Tắt</option>
+          <option value="10">10 giây</option>
+          <option value="20">20 giây</option>
+          <option value="30">30 giây</option>
+          <option value="60">60 giây</option>
+        </select>
+      </label>
+      <button class="ghost" id="btnSound" title="Tiếng động, giọng đọc đến lượt, nhạc nền. Mọi thứ nhớ theo máy này."></button>
       <button class="ghost" id="btnLog">Sổ sách</button>
       <button class="ghost" id="btnRail">Ẩn bảng</button>
       <button class="ghost" id="btnRules">Luật chơi</button>
@@ -485,6 +747,11 @@ body{overflow:hidden}
           <button class="camb" id="panD" title="Dời xuống (↓ hoặc S)" aria-label="Dời xuống">↓</button>
         </div>
         <div class="stage-cam">
+          <!-- Hai nút này là đường lui cho điện thoại: chạm hai ngón có thể bị hệ
+               điều hành nuốt (cử chỉ đa nhiệm trên iPad chẳng hạn), mà không có
+               con lăn chuột để thay thế. -->
+          <button class="camb" id="camIn" title="Phóng to" aria-label="Phóng to">+</button>
+          <button class="camb" id="camOut" title="Thu nhỏ" aria-label="Thu nhỏ">−</button>
           <button class="camb" id="camL" title="Quay trái" aria-label="Quay trái">↺</button>
           <button class="camb" id="camR" title="Quay phải" aria-label="Quay phải">↻</button>
           <button class="camb" id="camT" title="Nhìn từ trên" aria-label="Nhìn từ trên">▣</button>
@@ -531,9 +798,9 @@ body{overflow:hidden}
       </section>
     </aside>
   </div>
-  <div class="float-rz w" data-rz="railwin" data-dx="-1"></div>
-  <div class="float-rz e" data-rz="railwin" data-dx="1"></div>
-  <div class="float-rz s" data-rz="railwin" data-dy="1"></div>
+  <div class="float-rz w" data-rz="railwin" data-dx="-1" title="Kéo cạnh trái để co giãn"></div>
+  <div class="float-rz e" data-rz="railwin" data-dx="1" title="Kéo cạnh phải để co giãn"></div>
+  <div class="float-rz s" data-rz="railwin" data-dy="1" title="Kéo cạnh dưới để co giãn"></div>
   <div class="float-rz se" data-rz="railwin" data-dx="1" data-dy="1" title="Kéo để co giãn"></div>
 </div>
 
@@ -543,9 +810,9 @@ body{overflow:hidden}
     <button class="camb" id="logClose" title="Đóng" aria-label="Đóng">&times;</button>
   </div>
   <div class="float-b"><div class="ledger" id="ledger"></div></div>
-  <div class="float-rz w" data-rz="logwin" data-dx="-1"></div>
-  <div class="float-rz e" data-rz="logwin" data-dx="1"></div>
-  <div class="float-rz s" data-rz="logwin" data-dy="1"></div>
+  <div class="float-rz w" data-rz="logwin" data-dx="-1" title="Kéo cạnh trái để co giãn"></div>
+  <div class="float-rz e" data-rz="logwin" data-dx="1" title="Kéo cạnh phải để co giãn"></div>
+  <div class="float-rz s" data-rz="logwin" data-dy="1" title="Kéo cạnh dưới để co giãn"></div>
   <div class="float-rz se" data-rz="logwin" data-dx="1" data-dy="1" title="Kéo để co giãn"></div>
 </div>
 
@@ -629,6 +896,11 @@ const MARKETS={
 
 /* ============================ TRẠNG THÁI ============================ */
 let S;
+/* Đang trong một phiên huy động vốn để trả nợ bị ép. Khác 0 thì marginCall()
+   đứng yên: tiền thu được từ thế chấp/bán phải đến được tay chủ nợ trước, rồi
+   ngân hàng mới siết phần vượt hạn mức. Để ngoài S vì là trạng thái nhất thời
+   của máy này, không phải của ván đấu — đồng bộ lên server là sai. */
+let RAISING=0;
 let DICE=2;        // chế độ xúc xắc, giữ ngoài S để qua Game mới vẫn còn
 let NPLAYERS=3;    // số người chơi, 2–8
 /* Giới hạn số vòng. 0 = chạy vĩnh viễn (vẫn còn nút Chốt ván để tự dừng).
@@ -667,7 +939,8 @@ function newGame(seats){
       id:i, name:r.name||NAMES[i], bot:!!r.bot,
       cv:"--p"+((r.color!=null?r.color:i)+1), shape:(r.shape!=null?r.shape:i),
       cash:CFG.startCash, pos:0, jail:0, inJail:false,
-      bank:0, debts:[], goCount:0, outCards:0, dead:false}))
+      bank:0, debts:[], goCount:0, outCards:0, dead:false,
+      quit:false}))       // tự giải thể rời ván, khác phá sản — xem giaiThe()
   };
   say("Khai cuộc &mdash; <strong>"+S.players.length+" người</strong>. Mỗi người <strong>"+
       money(CFG.startCash)+"</strong> tiền mặt, lương qua Xuất Phát <strong>"+
@@ -676,6 +949,39 @@ function newGame(seats){
       S.order.map(k=>S.players[k].name).join(" → ")+"</strong>."+
       (S.limit?" Ván dừng sau <strong>"+S.limit+" vòng</strong>.":" Ván chạy tới khi còn một người, hoặc bấm Chốt ván."),1);
   renderAll();
+}
+/**
+ * Người mở màn có phải bot, và máy này có phải máy đi bấm hộ nó?
+ * Thứ tụ lượt bốc ngẫu nhiên (xem newGame) nên người đi đầu có thể là bot —
+ * với 3 người thì 2/3 số ván. Mà chệ duy nhất tự gọi takeTurn() cho bot là
+ * cuối nextTurn(), và ván vừa dựng thì chưa ai gọi nextTurn() lần nào.
+ */
+function botMoMan(){
+  if(!S||S.phase!=="roll"||S.busy||S.auc) return false;
+  const p=S.players[S.cur];
+  if(!p||p.dead||!p.bot) return false;
+  // Online: chỉ chủ phòng đá, kẻo mọi máy cùng chạy lượt bot rồi đẩy chồng lên nhau.
+  return MODE!=="online"||amHost();
+}
+/**
+ * Cú đá mở màn. Thiếu nó thì bàn cờ đứng im vĩnh viễn: renderBar() chỉ bật
+ * xúc xắc khi S.cur===myId nên người thật cũng không bấm thay được, không nút
+ * nào cứu được ngoài dựng lại ván — rồi lại 2/3 khả năng treo tiếp.
+ * Hai bộ test đều **tự lái lượt** nên không được đá: `ui.mjs`/`run.mjs` nạp
+ * `sim.mjs` không có `window`, còn `sim3d`/`sim_dice`/`sim_net` có `window` giả
+ * nên phải tự khai `window.tuLaiLuot`. Đừng bỏ cờ đó: thiếu nó thì có một
+ * `takeTurn()` lạc vào giữa hai phép kiểm, và chỉ đỏ 2/3 số lần chạy (đúng
+ * xác suất bốc được bot đi đầu) — kiểu đỏ rất mất thời gian truy.
+ */
+function kickBotMoMan(){
+  if(typeof window==="undefined"||window.tuLaiLuot) return false;
+  if(!botMoMan()) return false;
+  setTimeout(()=>takeTurn(),520);        // cùng nhịp với nextTurn()
+  return true;
+}
+/** Dựng lại ván chơi-với-bot. Luôn đi qua đây để không quên cú đá mở màn. */
+function newLocalGame(){
+  newGame(); B3.rebuildPawns(); renderAll(); kickBotMoMan();
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
 const P=()=>S.players[S.cur];
@@ -1123,8 +1429,18 @@ async function demand(p,amount,o){
   if(p.cash>=amount){ settle(p,amount,o); return "paid"; }
   // 3. Phải huy động vốn (và có thể hoãn nếu là nợ người chơi)
   const canDefer = o.creditor!=null && !o.isDeferred;
-  const res = p.bot ? botRaise(p,amount,canDefer,o) : await humanRaise(p,amount,canDefer,o,cname);
+  /* Trong suốt phiên này marginCall() bị khóa. Không khóa thì thế chấp thành vô
+     nghĩa đúng lúc cần nhất: thu 50% giá đất (CFG.mortgage) nhưng hạn mức cũng
+     tụt đúng 50% giá đất (CFG.limitRatio), nên ai đã vay chạm trần — tức chính
+     người đang mở bảng này — bị siết lại đúng bằng số vừa thu, tiền mặt không
+     nhúc nhích. Bán công trình cũng thế. Siết sau khi trả nợ, ở dưới. */
+  RAISING++;
+  let res;
+  try{
+    res = p.bot ? botRaise(p,amount,canDefer,o) : await humanRaise(p,amount,canDefer,o,cname);
+  } finally { RAISING--; }
   if(res==="defer"){
+    marginCall(p);
     const rate=playerRate(p);
     p.debts.push({to:o.creditor,amount,rate,bornGo:p.goCount,reason:o.reason||""});
     say(who(p)+" <strong>hoãn</strong> "+money(amount)+" nợ "+S.players[o.creditor].name+
@@ -1132,7 +1448,9 @@ async function demand(p,amount,o){
     return "deferred";
   }
   if(res==="bankrupt"){ await bankrupt(p,o.creditor); return "bankrupt"; }
-  settle(p,amount,o); return "paid";
+  settle(p,amount,o);
+  marginCall(p);                   // giờ mới siết phần nợ vượt hạn mức
+  return "paid";
 }
 function settle(p,amount,o){
   p.cash-=amount;
@@ -1190,8 +1508,14 @@ function doSellHouse(p,i){
   marginCall(p);
   return take;
 }
-/** sau khi bán/thế chấp, hạn mức tụt -> bị gọi trả phần vượt */
+/**
+ * Sau khi bán/thế chấp, hạn mức tụt -> bị gọi trả phần vượt.
+ * Trừ thời gian đang huy động vốn để trả nợ (RAISING): lúc đó hoãn lại tới khi
+ * demand() trả xong, kẻo tiền vừa thu bị siết ngay và người chơi không bao giờ
+ * cầm được đồng nào để đi trả.
+ */
 function marginCall(p){
+  if(RAISING) return;              // đang huy động vốn: hoãn lại, xem demand()
   const ex=p.bank-limit(p);
   if(ex<=0) return;
   const pay=Math.min(ex,p.cash);
@@ -1233,6 +1557,33 @@ function canSellHouse(p,i){
 }
 
 /* ============================ PHÁ SẢN ============================ */
+/**
+ * Chia `pot` cho các chủ nợ: **lớn trước**, đồng hạng chia theo tỷ lệ.
+ * Dùng chung cho phá sản (bậc ③) và giải thể (bậc ②) — cùng một luật chia,
+ * chỉ khác con số bậc in ra nhật ký. Trả về phần còn lại trong `pot`.
+ */
+function payCreditors(pot,claims,bac){
+  const byP={}; for(const c of claims) byP[c.to]=(byP[c.to]||0)+c.amount;
+  const tiersOrd=Object.entries(byP).map(([k,v])=>({to:+k,amount:v}))
+      .sort((a,b)=>b.amount-a.amount);
+  const groups=[];
+  for(const c of tiersOrd){
+    const g=groups[groups.length-1];
+    if(g&&g[0].amount===c.amount) g.push(c); else groups.push([c]);
+  }
+  for(const g of groups){
+    const tot=g.reduce((s,c)=>s+c.amount,0);
+    if(pot<=0){ g.forEach(c=>say(bac+" "+S.players[c.to].name+" <span class='dr'>mất trắng "+money(c.amount)+"</span>.")); continue; }
+    const share=Math.min(1,pot/tot);
+    for(const c of g){
+      const t=Math.round(c.amount*share);
+      S.players[c.to].cash+=t; pot-=t;
+      say(bac+" "+S.players[c.to].name+" nhận "+money(t)+
+          (t<c.amount?" / "+money(c.amount)+" <span class='dr'>(mất "+money(c.amount-t)+")</span>":" — đủ"));
+    }
+  }
+  return pot;
+}
 async function bankrupt(p,killerId){
   p.dead=true;
   let pot=p.cash; p.cash=0;
@@ -1262,25 +1613,7 @@ async function bankrupt(p,killerId){
     for(let j=claims.length-1;j>=0;j--) if(claims[j].to===killerId) claims.splice(j,1);
   }
   // bậc 3: chủ nợ còn lại, lớn trước; đồng hạng chia theo tỷ lệ
-  const byP={}; for(const c of claims) byP[c.to]=(byP[c.to]||0)+c.amount;
-  const tiersOrd=Object.entries(byP).map(([k,v])=>({to:+k,amount:v}))
-      .sort((a,b)=>b.amount-a.amount);
-  const groups=[];
-  for(const c of tiersOrd){
-    const g=groups[groups.length-1];
-    if(g&&g[0].amount===c.amount) g.push(c); else groups.push([c]);
-  }
-  for(const g of groups){
-    const tot=g.reduce((s,c)=>s+c.amount,0);
-    if(pot<=0){ g.forEach(c=>say("③ "+S.players[c.to].name+" <span class='dr'>mất trắng "+money(c.amount)+"</span>.")); continue; }
-    const share=Math.min(1,pot/tot);
-    for(const c of g){
-      const t=Math.round(c.amount*share);
-      S.players[c.to].cash+=t; pot-=t;
-      say("③ "+S.players[c.to].name+" nhận "+money(t)+
-          (t<c.amount?" / "+money(c.amount)+" <span class='dr'>(mất "+money(c.amount-t)+")</span>":" — đủ"));
-    }
-  }
+  pot=payCreditors(pot,claims,"③");
   p.debts=[];
   // giải phóng đất: phá dỡ công trình, đóng băng 1 vòng
   const nAlive=alive().length;
@@ -1294,6 +1627,91 @@ async function bankrupt(p,killerId){
   // xóa nợ mà người khác nợ người đã chết
   for(const q of S.players) q.debts=q.debts.filter(d=>d.to!==p.id);
   checkWin();
+}
+
+/* ============================ GIẢI THỂ ============================
+   Rút khỏi ván giữa đường. Ván cờ tỷ phú dài 60–150 vòng, người chơi thật có
+   việc phải đi là chuyện thường — mà ngồi im thì cả bàn phải chờ hết đồng hồ
+   của họ mỗi vòng, còn bỏ đi lặng lẽ thì đất của họ **khóa cứng** tới hết ván:
+   không ai mua được, không ai xây được, kinh tế chết một góc.
+
+   Khác PHÁ SẢN ở ba chỗ, và cả ba đều có lý do:
+     · **giá thanh lý 70%** (bán chủ động) chứ không 55% (bán gấp) — đây là
+       một cuộc rút vốn có kế hoạch, không phải bị siết đến chân tường;
+     · **đất KHÔNG đóng băng** — "về như ban đầu", lên sàn ngay vòng sau. Đóng
+       băng là hình phạt dành cho người thua trong cuộc, người tự rút không
+       đáng bị phạt, mà bàn cờ cũng chẳng được gì khi 10 ô nằm đắp chiếu;
+     · **không có kẻ kết liễu** — không ai hạ ai, nên không ai được ưu tiên.
+
+   Giống phá sản ở chỗ quan trọng nhất: trả nợ **đúng thứ tự** ngân hàng trước,
+   chủ nợ sau, và `dead=true` nên người đó rời ván luôn, không đi tiếp được.
+
+   **Tiền còn lại sau khi trả hết thì BIẾN MẤT** cùng người chơi, không chia cho
+   ai. Chia là mở ra đường tiếp tay: hai người bắt tay, một người dồn đất cho
+   người kia rồi giải thể để bơm nốt tiền mặt sang. Người rút giữa ván không
+   thắng, nên tiền của họ cũng không được thành vũ khí của người khác.
+*/
+/**
+ * Số liệu xem trước của một cuộc giải thể. Bảng xác nhận và chính `giaiThe()`
+ * dùng **cùng một hàm** này: con số người chơi đọc trước khi bấm phải đúng
+ * bằng con số thật, bằng không là hứa một đằng trả một nẻo.
+ *
+ * Thanh lý giá **chủ động 70%** + 50% vốn công trình. Đất đang thế chấp thu
+ * **0$**: ngân hàng đã trả 50% giá đất lúc thế chấp, giờ siết lại đúng ô đó.
+ */
+function giaiTheSo(p){
+  const list=owned(p);
+  let pot=p.cash, mg=0;
+  for(const i of list){
+    const pr=S.props[i];
+    if(!pr.mortg) pot+=BOARD[i].p*CFG.sellVol; else mg++;
+    pot+=pr.houses*houseCost(i)*.5;
+  }
+  pot=Math.round(pot);
+  // chủ nợ đã chết thì khoản nợ đó cũng mất theo, đừng tính vào
+  const owe=p.debts.filter(d=>!S.players[d.to].dead).reduce((s,d)=>s+d.amount,0);
+  const tong=p.bank+owe;
+  return {pot, bank:p.bank, owe, tong, nO:list.length, mg,
+          left:Math.max(0,pot-tong), thieu:Math.max(0,tong-pot)};
+}
+function giaiThe(p){
+  if(p.dead) return;
+  const so=giaiTheSo(p);
+  p.dead=true; p.quit=true;            // quit: để bảng theo dõi ghi "giải thể", không phải "phá sản"
+  let pot=so.pot, mg=so.mg;
+  p.cash=0;
+  const list=owned(p);
+  say('<strong>GIẢI THỂ</strong> — '+who(p)+" rút khỏi ván, thanh lý toàn bộ thu về "+
+      money(pot)+" (giá chủ động 70%)"+(mg?", "+mg+" ô đang thế chấp về tay ngân hàng":"")+".",1);
+
+  // bậc 1: ngân hàng
+  if(p.bank>0){
+    const t=Math.min(pot,p.bank); pot-=t;
+    say("① Ngân hàng nhận "+money(t)+(t<p.bank?" — mất "+money(p.bank-t):" — thu đủ")+".");
+    p.bank=0;
+  }
+  // bậc 2: chủ nợ là người chơi, lớn trước, đồng hạng chia theo tỷ lệ
+  const claims=p.debts.filter(d=>!S.players[d.to].dead).map(d=>({to:d.to,amount:d.amount}));
+  pot=payCreditors(pot,claims,"②");
+  p.debts=[];
+  if(pot>0) say("Còn "+money(pot)+" tiền mặt — <strong>rời sàn cùng người chơi</strong>, không chia cho ai.");
+
+  // trả đất về sàn: phá dỡ công trình, xóa thế chấp, KHÔNG đóng băng
+  for(const i of list){
+    const pr=S.props[i];
+    pr.own=null; pr.houses=0; pr.mortg=false; pr.frozen=0;
+    pr.aucN=0; pr.aucGo=null; pr.aucTu=false;
+  }
+  if(list.length) say("→ "+list.length+" ô đất <strong>về như ban đầu</strong> — không công trình, "+
+      "không đóng băng, ai dừng vào là mua được ngay.");
+  // xóa nợ mà người khác nợ người đã rút
+  for(const q of S.players) q.debts=q.debts.filter(d=>d.to!==p.id);
+  if(checkWin()) return;
+  // Người vừa rút không bấm được "Kết thúc lượt" nữa (myMove() chặn người đã
+  // chết) mà người khác cũng chưa tới lượt để bấm hộ — y như lỗi treo vĩnh viễn
+  // của phá sản. Nên tự sang lượt kế ngay tại đây.
+  if(S.cur===p.id) nextTurn();
+  else { renderAll(); pushLater(); }
 }
 function checkWin(){
   const a=alive();
@@ -1417,6 +1835,8 @@ async function land(p,dice,opt){
       if(c.t==="p"&&!pr.mortg&&pr.houses<CFG.maxHouse){
         S.buildAt=i;
         say(who(p)+" về đất của mình: "+c.n+" — <strong>được xây 1 công trình</strong> ở đây lượt này.",1);
+        // Bot có botBuild() riêng; chỉ mời người thật, và chỉ trên máy của chính họ.
+        if(!p.bot&&p.id===myId) await moiXay(p,i);
       } else {
         const why=buildBlock(p,i);
         say(who(p)+" về đất của mình: "+c.n+
@@ -1441,6 +1861,9 @@ async function land(p,dice,opt){
     // Để MỌI MÁY đọc được ai bốc trúng gì, không chỉ máy của người bốc.
     // Đi theo state nên máy khác nhận được là hiện ngay ở thanh dưới.
     S.notice={d:isCh?"Cơ Hội":"Khí Vận", who:p.name, m:card.m};
+    // Máy này đang tự diễn lá thẻ này rồi — đánh dấu để renderNotice() không
+    // diễn lại lần hai lúc `cardBusy` tắt.
+    noticeSeen=S.notice.d+"|"+S.notice.who+"|"+S.notice.m;
     pushLater();
     await B3.drawCard(isCh,card.m);
     if(p.bot){ if(B3.ready) await new Promise(r=>setTimeout(r,900)); }
@@ -1494,6 +1917,64 @@ async function offerBuy(p,i){
       const lv=document.getElementById("bLev");
       if(lv) lv.onclick=()=>{closeModal();doBorrow(p,short);buy(p,i);res();};
       document.getElementById("bSkip").onclick=()=>{closeModal();say(who(p)+" bỏ qua "+c.n+".");res();};
+    },"aside");
+  });
+}
+/**
+ * Về đúng ô đất của mình và xây được: mời xây luôn.
+ *
+ * Trước đây chỉ ghi một dòng vào nhật ký rồi thôi — người chơi phải tự nhớ mà
+ * mở *Quản lý tài sản*, mà quyền xây **mất ngay khi hết lượt**. Mất lượt vì
+ * không ai nhắc là ấm ức thật.
+ *
+ * Mở kiểu "aside" như bảng mua đất: nền trong suốt, bàn cờ phía sau vẫn xoay
+ * được. Bot không đi qua đây (chúng có botBuild riêng).
+ */
+function moiXay(p,i){
+  return new Promise(res=>{
+    const c=BOARD[i], pr=S.props[i], gia=houseCost(i);
+    const sau=pr.houses+1;
+    const thueCu=rentOf(i,7);
+    // thuê sau khi xây thêm một công trình
+    const thueMoi=Math.round(c.r[Math.min(sau,5)]*MARKETS[S.market].rent);
+    const du=p.cash>=gia;
+    openModal(`<div class="m-h draghandle"><div class="m-eyebrow">Đất của bạn &middot; lượt này mới xây được</div>
+      <h2 class="m-t">${esc(c.n)}</h2></div>
+      <div class="m-b">
+      <div class="need">
+        <div><div class="need-k">Đang có</div><div class="need-v">${pr.houses?(pr.houses===5?"biệt thự":pr.houses+" nhà"):"đất trống"}</div></div>
+        <div><div class="need-k">Giá xây</div><div class="need-v">${money(gia)}</div></div>
+        <div><div class="need-k">Tiền mặt</div><div class="need-v ${du?"":"neg"}">${money(p.cash)}</div></div>
+      </div>
+      <div class="opt"><div class="opt-h"><span class="opt-t">Xây thêm 1 công trình</span>
+        <span class="opt-note">${sau===5?"thành <b>biệt thự</b>":"thành <b>"+sau+" nhà</b>"}</span></div>
+        <div class="opt-b"><div class="line"><div class="line-m">
+        <div class="line-n">Tiền thuê ${money(thueCu)} &rarr; <b>${money(thueMoi)}</b></div>
+        <div class="line-d">${du?"Quyền xây chỉ có trong lượt này — hết lượt là mất."
+          :"<span class='warn'>Thiếu "+money(gia-p.cash)+" nữa mới xây được.</span>"}</div></div>
+        <div class="line-v">${money(gia)}</div></div></div></div>
+      </div>
+      <div class="m-f">
+        <button class="btn" id="xayOk" ${du?"":"disabled"}>Xây ${money(gia)}</button>
+        <button class="btn sec" id="xayThoi">Để sau</button>
+        <div class="hint">Kéo thanh tiêu đề để dời bảng đi chỗ khác.</div>
+      </div>`,()=>{
+      const ok=document.getElementById("xayOk");
+      if(ok) ok.onclick=()=>{
+        closeModal();
+        /* Kiểm lại chứ không tin mỗi thuộc tính `disabled`. Và nếu không còn
+           xây được thì **nói ra**: bấm mà không có gì xảy ra là kiểu hỏng khó
+           chịu nhất. Gặp khi lượt đã trôi qua trong lúc bảng còn mở. */
+        if(canBuild(p,i)&&p.cash>=gia){
+          p.cash-=gia; S.props[i].houses++; S.buildAt=-1;
+          say(who(p)+" xây ở "+c.n+" "+dr(gia)+" → thuê "+money(rentOf(i,7))+".",1);
+        } else {
+          const vi=p.cash<gia ? "không đủ tiền mặt" : (buildBlock(p,i)||"hết lượt rồi");
+          say(who(p)+" <strong>không xây được</strong> ở "+c.n+" — "+vi+".",1);
+        }
+        renderAll(); pushLater(); res();
+      };
+      document.getElementById("xayThoi").onclick=()=>{ closeModal(); res(); };
     },"aside");
   });
 }
@@ -1580,7 +2061,7 @@ function humanRaise(p,amount,canDefer,o,cname){
         const breaks=c.t==="p"&&hasSet(p,c.g);
         const after=p.bank-(limit(p)-Math.round(c.p*CFG.limitRatio));
         html+=`<div class="line"><div class="line-m"><div class="line-n">${c.n}</div>
-          <div class="line-d">Giải chấp ${money(Math.round(c.p*CFG.redeem))}${breaks?" &middot; <span class='warn'>PHÁ BỘ "+G[c.g].vn+" — cả bộ mất ×2</span>":""}${after>0?" &middot; <span class='warn'>margin call "+money(after)+"</span>":""}</div></div>
+          <div class="line-d">Giải chấp ${money(Math.round(c.p*CFG.redeem))}${breaks?" &middot; <span class='warn'>PHÁ BỘ "+G[c.g].vn+" — cả bộ mất ×2</span>":""}${after>0?" &middot; <span class='warn'>h&#7841;n m&#7913;c t&#7909;t "+money(after)+", b&#7883; si&#7871;t sau khi tr&#7843; n&#7907;</span>":""}</div></div>
           <div class="line-v">${money(take)}</div>
           <button class="mini" data-mort="${i}">Thế chấp</button></div>`;
       });
@@ -1725,7 +2206,20 @@ function botPayDown(p){
 }
 
 /* ============================ VÒNG CHƠI ============================ */
+/**
+ * Máy nào đang tính lượt thì máy đó là **chủ của S** — xem applyRoom().
+ * Cùng lý do với `aucDriver` ở khối ĐẤU GIÁ, nhưng cho cả lượt đi.
+ * Để ngoài S: trạng thái của máy này, không phải của ván đấu.
+ */
+let turnDriver=false;
 async function takeTurn(){
+  // try/finally chứ không đặt cờ ở endTurnPhase(): takeTurn() nộ lên giữa đường
+  // là cờ treo mãi, máy này thành điểm chết không nhận state của ai nữa.
+  turnDriver=true;
+  try{ return await takeTurnCore(); }
+  finally{ turnDriver=false; }
+}
+async function takeTurnCore(){
   const p=P();
   if(p.dead){ nextTurn(); return; }
   S.buildAt=-1;          // giay phep xay chi co gia tri trong luot vua dung vao
@@ -1880,16 +2374,28 @@ function rollMarket(){
  * máy nào cũng thấy). cardBusy đánh dấu đang dùng cho việc thứ nhất.
  */
 let cardBusy=false;
+/* Chữ ký của lá thẻ đã xử lý trên máy này. Máy tự bốc đánh dấu ngay lúc đặt
+   `S.notice` (xem land), nên khi `cardBusy` tắt nó không diễn lại lần hai. */
+let noticeSeen="";
 function renderNotice(){
   const bar=$("cardbar");
   if(!bar||cardBusy) return;
   const t=S.notice;
-  if(!t){ bar.hidden=true; return; }
+  if(!t){ bar.hidden=true; noticeSeen=""; return; }
   $("cbDeck").textContent=t.d;
   $("cbDeck").style.setProperty("--band","var("+(t.d==="Cơ Hội"?"--g-lblue":"--g-orange")+")");
   $("cbText").textContent=t.who+" bốc: "+plain(t.m);
   $("cbOk").hidden=true;
   bar.hidden=false;
+  /* Thẻ của NGƯỜI KHÁC: máy này cũng phải nghe và thấy, không chỉ đọc chữ ở
+     thanh dưới. Thiếu khúc này thì ván online chỉ có người đến lượt được xem
+     hoạt ảnh và nghe tiếng, những người còn lại ngồi nhìn một dòng chữ. */
+  const dau=t.d+"|"+t.who+"|"+t.m;
+  if(dau!==noticeSeen){
+    noticeSeen=dau;
+    SFX.rutThe();
+    B3.xemThe(t.d==="Cơ Hội",t.m);
+  }
 }
 /** nhắc người chơi bấm vào chồng thẻ trên bàn, rồi chờ họ bấm */
 async function promptDraw(isCh){
@@ -2052,6 +2558,12 @@ function openManage(){
         tags.push("chỉ <b>giải chấp</b> được &mdash; bán thu 0$, còn đấu giá thì ngân hàng đang giữ quyền");
       }
       if(pr.houses) tags.push(pr.houses===5?"biệt thự":pr.houses+" nhà");
+      /* Hai lý do làm nút bị khóa. Phải nói ra bằng chữ chứ không chỉ để
+         title: người chơi không rê chuột vào từng nút mờ để hỏi vì sao. */
+      if(pr.houses&&!pr.mortg)
+        tags.push("<span class='warn'>còn công trình &mdash; bán công trình trước mới thế chấp / bán đất được</span>");
+      if(pr.mortg&&p.cash<Math.round(c.p*CFG.redeem))
+        tags.push("<span class='warn'>thiếu "+money(Math.round(c.p*CFG.redeem)-p.cash)+" nữa mới giải chấp được</span>");
       tags.push("thuê "+money(rentOf(i,7)));
       if(c.t==="p"&&!cb){
         const why=buildBlock(p,i);
@@ -2063,31 +2575,62 @@ function openManage(){
         <div class="line-v" style="display:flex;gap:5px">
         ${cb?`<button class="mini go" data-b="${i}" ${p.cash>=cost&&act?"":"disabled"}>Xây ${money(cost)}</button>`:""}
         ${canSellHouse(p,i)?`<button class="mini" data-dh="${i}"${dis}>Bán nhà</button>`:""}
-        ${!pr.mortg&&!pr.houses?`<button class="mini" data-m="${i}"${dis}>Thế chấp ${money(Math.round(c.p*.5))}</button>`:""}
-        ${pr.mortg&&p.cash>=Math.round(c.p*CFG.redeem)?`<button class="mini" data-rd="${i}"${dis}>Giải chấp ${money(Math.round(c.p*CFG.redeem))}</button>`:""}
+        ${!pr.mortg?`<button class="mini" data-m="${i}"${pr.houses||!act?" disabled":""}${
+            pr.houses?' title="Còn công trình trên đất — bán công trình trước rồi mới thế chấp được"':""
+          }>Thế chấp ${money(Math.round(c.p*CFG.mortgage))}</button>`:""}
+        ${pr.mortg?`<button class="mini" data-rd="${i}"${p.cash>=Math.round(c.p*CFG.redeem)&&act?"":" disabled"}${
+            p.cash<Math.round(c.p*CFG.redeem)?' title="Thiếu '+money(Math.round(c.p*CFG.redeem)-p.cash)+' tiền mặt"':""
+          }>Giải chấp ${money(Math.round(c.p*CFG.redeem))}</button>`:""}
         ${!pr.aucTu&&!pr.mortg?`<button class="mini" data-auc="${i}"${dis} title="Đấu giá cho người chơi khác, mở phiên ngay. Tiền bán vào túi bạn">Đấu giá từ ${money(aucSan(i))}</button>`:""}
-        ${!pr.houses&&!pr.mortg?`<button class="mini" data-s="${i}"${dis}>Bán ${money(Math.round(c.p*CFG.sellVol))}</button>`:""}
+        ${!pr.mortg?`<button class="mini" data-s="${i}"${pr.houses||!act?" disabled":""}${
+            pr.houses?' title="Còn công trình trên đất — bán công trình trước"':""
+          }>Bán ${money(Math.round(c.p*CFG.sellVol))}</button>`:""}
         </div></div>`;
     });
-    html+=`</div></div></div><div class="m-f"><button class="btn" id="mClose">Xong</button>
+    html+=`</div></div>`;
+
+    /* Rút khỏi ván. Nút nằm trong bảng này vì đây là chỗ người chơi đã đang
+       xem toàn bộ gia sản của mình — quyết định bỏ ván là quyết định về gia
+       sản. Và theo đúng luật của bảng: **mờ kèm lý do**, không biến mất. */
+    const so=giaiTheSo(p);
+    html+=`<div class="opt"><div class="opt-h"><span class="opt-t">Rút khỏi ván</span>
+      <span class="opt-note">Ván dài mà có việc phải đi — bán hết, trả hết, đất về sàn ngay</span></div><div class="opt-b">
+      <div class="line"><div class="line-m"><div class="line-n">Giải thể</div>
+        <div class="line-d">Thanh lý <b>${money(so.pot)}</b> (giá chủ động 70%${
+          so.mg?", "+so.mg+" ô thế chấp về ngân hàng":""}) → trả ngân hàng <b>${money(so.bank)}</b>
+          ${so.owe?"và chủ nợ <b>"+money(so.owe)+"</b>":""} → <b>${so.nO}</b> ô đất
+          về như ban đầu, <b>không đóng băng</b>. ${so.thieu
+            ?"<span class='warn'>Thiếu "+money(so.thieu)+" — chủ nợ bị mất phần đó.</span>"
+            :"Còn lại "+money(so.left)+" rời sàn cùng bạn, không chia cho ai."}
+          ${act?"<b>Không lùi lại được.</b>":"<span class='warn'>chờ tới lượt bạn mới giải thể được — máy chủ chỉ nhận lệnh của người đang đến lượt</span>"}</div></div>
+        <button class="mini" id="mQuit"${dis}>Giải thể</button></div>
+      </div></div>`;
+
+    html+=`</div><div class="m-f"><button class="btn" id="mClose">Xong</button>
       <div class="hint">Nhìn trước 2–3 nước: bán sớm được 70%, để nước đến chân chỉ còn 55%.</div></div>`;
 
     openModal(html,()=>{
+      /* Xong một việc trong bảng này: vẽ lại, **đẩy lên**, rồi dựng lại bảng.
+         `pushLater()` là phần từng thiếu: xây / bán / thế chấp / giải chấp /
+         trả nợ ở đây đều đổi state dùng chung, mà không chỗ nào đẩy — chị
+         máy này biết, máy kia vẫn thấy đất trống cho tới khi có cú đẩy khác
+         đi kèm. Ở chế độ chơi-với-bot nó tự là việc không, xem pushLater(). */
+      const xong=()=>{ renderAll(); pushLater(); draw(); };
       const lr=document.getElementById("mLoanR");
       if(lr){
         lr.oninput=()=>document.getElementById("mLoanV").textContent=money(+lr.value);
-        document.getElementById("mLoan").onclick=()=>{doBorrow(p,+lr.value);renderAll();draw();};
+        document.getElementById("mLoan").onclick=()=>{doBorrow(p,+lr.value);xong();};
       }
       const rp=document.getElementById("mRepay");
       if(rp) rp.onclick=()=>{const pay=Math.min(p.bank,p.cash);p.cash-=pay;p.bank-=pay;
-        say(who(p)+" trả nợ trước hạn "+dr(pay)+" — hạng mới "+rating(p).let+".");renderAll();draw();};
+        say(who(p)+" trả nợ trước hạn "+dr(pay)+" — hạng mới "+rating(p).let+".");xong();};
       document.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{
         const i=+b.dataset.b,c=houseCost(i);p.cash-=c;S.props[i].houses++;
         S.buildAt=-1;   // 1 công trình mỗi lần dừng vào
-        say(who(p)+" xây ở "+BOARD[i].n+" "+dr(c)+" → thuê "+money(rentOf(i,7))+".");renderAll();draw();});
-      document.querySelectorAll("[data-dh]").forEach(b=>b.onclick=()=>{doSellHouse(p,+b.dataset.dh);renderAll();draw();});
-      document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{doMortgage(p,+b.dataset.m);renderAll();draw();});
-      document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{doSell(p,+b.dataset.s,false);renderAll();draw();});
+        say(who(p)+" xây ở "+BOARD[i].n+" "+dr(c)+" → thuê "+money(rentOf(i,7))+".");xong();});
+      document.querySelectorAll("[data-dh]").forEach(b=>b.onclick=()=>{doSellHouse(p,+b.dataset.dh);xong();});
+      document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{doMortgage(p,+b.dataset.m);xong();});
+      document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{doSell(p,+b.dataset.s,false);xong();});
       /* Mở phiên NGAY. Phải closeModal() trước: mở bảng đấu giá đè lên bảng
          quản lý đang mở là xoá nút của bảng cũ và treo lời hứa nó đang chờ —
          đúng lỗi "bấm ra ngoài rồi đứng hình". Đóng trước thì không còn gì để
@@ -2103,17 +2646,380 @@ function openManage(){
         finally{ S.busy=false; renderAll(); pushLater(); }
       });
       document.querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>{
-        const i=+b.dataset.rd,c=Math.round(BOARD[i].p*CFG.redeem);p.cash-=c;
+        const i=+b.dataset.rd,c=Math.round(BOARD[i].p*CFG.redeem);
+        // Nút mờ thì trình duyệt không bắn onclick, nhưng đừng để chuyện
+        // tiền âm phụ thuộc vào mỗi cái thuộc tính `disabled`.
+        if(!S.props[i].mortg||p.cash<c) return;
+        p.cash-=c;
         S.props[i].mortg=false; S.props[i].aucN=0; S.props[i].aucGo=null;
-        say(who(p)+" giải chấp "+BOARD[i].n+" "+dr(c)+".");renderAll();draw();});
-      document.getElementById("mClose").onclick=()=>{closeModal();renderAll();};
+        say(who(p)+" giải chấp "+BOARD[i].n+" "+dr(c)+".");xong();});
+      const qt=document.getElementById("mQuit");
+      /* Không gọi thẳng giaiThe() ở đây: nút này là cửa một chiều, bấm nhầm là
+         mất cả ván chứ không mất một ô đất. Phải qua một bảng hỏi lại. */
+      if(qt) qt.onclick=()=>{ if(myMove()) xacNhanGiaiThe(p); };
+      document.getElementById("mClose").onclick=()=>{closeModal();renderAll();pushLater();};
     });
   };
   draw();
 }
+/**
+ * Hỏi lại trước khi giải thể, và **đóng đường về**: nút *Quay lại* mở lại bảng
+ * quản lý, nút *Giải thể* thì xong là xong. Bày lại đúng mấy con số của
+ * `giaiTheSo()` chứ không chỉ hỏi "chắc chưa" — người chơi cần biết mình mất
+ * gì và chủ nợ của mình được gì.
+ */
+function xacNhanGiaiThe(p){
+  const so=giaiTheSo(p);
+  openModal(`<div class="m-h"><div class="m-eyebrow">Không lùi lại được</div>
+    <h2 class="m-t">Giải thể và rời ván?</h2></div>
+    <div class="m-b">
+      <div class="need">
+        <div><div class="need-k">Thanh lý thu về</div><div class="need-v">${money(so.pot)}</div></div>
+        <div><div class="need-k">Nợ ngân hàng</div><div class="need-v ${so.bank?"neg":""}">${money(so.bank)}</div></div>
+        <div><div class="need-k">Nợ người chơi</div><div class="need-v ${so.owe?"neg":""}">${money(so.owe)}</div></div>
+        <div><div class="need-k">${so.thieu?"Chủ nợ mất":"Còn lại (mất theo)"}</div>
+          <div class="need-v ${so.thieu?"neg":""}">${money(so.thieu||so.left)}</div></div>
+      </div>
+      <div class="opt"><div class="opt-b">
+        <div class="line"><div class="line-m"><div class="line-n">${so.nO} ô đất về sàn</div>
+          <div class="line-d">Phá dỡ hết công trình, xóa thế chấp, <b>không đóng băng</b> —
+            ai dừng vào là mua được ngay. Khác phá sản ở chỗ này: tự rút thì không bị phạt
+            đóng băng, mà bàn cờ cũng không có 1 góc nằm đắp chiếu tới hết ván.</div></div></div>
+        <div class="line"><div class="line-m"><div class="line-n">Bạn ra khỏi ván</div>
+          <div class="line-d">Không đi tiếp, không tung xúc xắc, không mua bán gì nữa —
+            đúng như phá sản. Vẫn xem được cả ván và vào sảnh khi hết ván.</div></div></div>
+      </div></div>
+    </div>
+    <div class="m-f"><button class="btn" id="qBack">Quay lại</button>
+      <button class="btn sec" id="qGo">Giải thể</button>
+      <div class="hint">Chỉ bấm khi bạn thật sự nghỉ — không có đường về trong ván này.</div></div>`,
+  ()=>{
+    document.getElementById("qBack").onclick=()=>{ closeModal(); openManage(); };
+    document.getElementById("qGo").onclick=()=>{
+      // Lượt có thể đã trôi qua trong lúc bảng còn mở (đồng hồ tự kết thúc lượt,
+      // hoặc người khác đẩy state). Kiểm lại ngay trước khi ra tay.
+      if(!myMove()){ closeModal(); say("Không giải thể được lúc này — lượt đã trôi qua. Thử lại ở lượt sau."); renderAll(); return; }
+      closeModal();
+      giaiThe(p);
+    };
+  });
+}
 
 /* ============================ RENDER ============================ */
 const $=id=>document.getElementById(id);
+/* ============================ ÂM THANH ============================
+   Tự tổng hợp bằng Web Audio, **không tải file**. Hai lý do, cả hai đều là bài
+   học của chính dự án này:
+     · bản artifact là MỘT file HTML duy nhất — không có chỗ để đặt `.mp3`;
+     · lấy từ CDN thì đúng vào cái bẫy đã dính với three.js — máy nào bị chặn là
+       mất tiếng, mà chẳng có dấu hiệu gì để đoán ra.
+   Đổi lại là không có tiếng thật; mấy tiếng dưới đây là nhiễu trắng lọc qua bộ
+   lọc dải + vài hình sin, đủ gợi chứ không giống thật.
+
+   AudioContext phải dựng **sau một cú bấm của người chơi** (trình duyệt chặn
+   tiếng tự phát), nên dựng lười ở lần gọi đầu và `resume()` mỗi lần phát — lượt
+   của bot chạy trước khi người chơi kịp bấm gì thì đành im, không nổ. */
+const SFX=(()=>{
+  let AC=null, nhieu=null;
+  let tiengGain=null;
+  let tat=false, tatGiong=false, nhacHien="";   // nhacHien="" nghĩa là tắt nhạc nền
+  /* Âm lượng 0..1, nhớ theo MÁY. Mặc định nhạc nhỏ hơn tiếng động: nhạc là nền,
+     để to bằng nhau thì nó át mất tiếng xúc xắc và giọng đọc. */
+  let volTieng=.85, volNhac=.45, volGiong=1;
+  const doSo=(k,md)=>{ try{ const v=parseFloat(localStorage.getItem(k));
+    return isFinite(v)&&v>=0&&v<=1?v:md; }catch(_){ return md; } };
+  try{
+    tat      = localStorage.getItem("ctp-tat-tieng")==="1";
+    tatGiong = localStorage.getItem("ctp-tat-giong")==="1";
+    nhacHien = localStorage.getItem("ctp-nhac")||"";
+  }catch(_){}
+  volTieng=doSo("ctp-vol-tieng",volTieng);
+  volNhac =doSo("ctp-vol-nhac", volNhac);
+  volGiong=doSo("ctp-vol-giong",volGiong);
+  /**
+   * Nút chỉnh âm chung cho MỌI tiếng động — chỉnh một chỗ là xong.
+   *
+   * Sau nó là một **bộ giới hạn**. Cần, vì biên độ từng tiếng giờ đặt cao hẳn
+   * (xem ghi chú ở `hat`), mà một cú tung xúc xắc là 13 hạt chồng nhau — cộng
+   * lại dễ vượt 1 và vỡ tiếng. Ngưỡng −8 dB, tỉ lệ 12:1, bắt rất nhanh: chỉ
+   * khi nào chồng nhau mới ép xuống, tiếng lẻ đi qua nguyên vẹn.
+   */
+  function dichTieng(c){
+    if(!tiengGain){
+      tiengGain=c.createGain();
+      let ra=tiengGain;
+      try{
+        const lim=c.createDynamicsCompressor();
+        lim.threshold.value=-8; lim.knee.value=0; lim.ratio.value=12;
+        lim.attack.value=.003; lim.release.value=.1;
+        tiengGain.connect(lim); ra=lim;
+      }catch(_){}
+      ra.connect(c.destination);
+    }
+    tiengGain.gain.value=volTieng;
+    return tiengGain;
+  }
+  /** typeof: harness nạp file này trong node, không có AudioContext — im lặng */
+  function ctx(){
+    if(AC) return AC;
+    const C=typeof AudioContext!=="undefined" ? AudioContext
+          : typeof webkitAudioContext!=="undefined" ? webkitAudioContext : null;
+    if(!C) return null;
+    try{ AC=new C(); }catch(_){ AC=null; }
+    return AC;
+  }
+  /** mở (hoặc đánh thức) ngữ cảnh âm thanh — KHÔNG xét công tắc nào */
+  function moCtx(){
+    const c=ctx(); if(!c) return null;
+    if(c.state==="suspended"){ try{ c.resume(); }catch(_){} }
+    return c.state==="running"?c:null;
+  }
+  function san(){
+    if(tat) return null;
+    const c=moCtx(); if(!c) return null;
+    if(!nhieu){
+      nhieu=c.createBuffer(1,c.sampleRate,c.sampleRate);
+      const d=nhieu.getChannelData(0);
+      for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    }
+    return c;
+  }
+  /**
+   * Một mảnh nhiễu trắng qua bộ lọc dải, tắt dần theo cấp số nhân.
+   *
+   * `to` là biên độ đỉnh TRƯỚC bộ lọc. Phải đặt cao hơn trực giác nhiều: lọc
+   * dải chỉ giữ lại một dải hẹp của nhiễu trắng nên biên độ ra thấp hơn `to`
+   * cỡ **10–20 lần**. Bản đầu đặt `to` quanh 0,05–0,12 và đo ra chỉ
+   * **−25 đến −35 dBFS**, trong khi nhạc mp3 thường ở −14 — nên người chơi
+   * phải mở gần hết cỡ cả game lẫn máy mới nghe thấy. Giờ cân về quanh −7 dBFS.
+   */
+  function hat(c,{t=0,dai=.08,tan=1200,tan2=null,Q=1,to=.12}={}){
+    const src=c.createBufferSource(); src.buffer=nhieu;
+    src.loop=true;
+    const f=c.createBiquadFilter(); f.type="bandpass"; f.Q.value=Q;
+    const g=c.createGain();
+    const t0=c.currentTime+t;
+    f.frequency.setValueAtTime(tan,t0);
+    if(tan2) f.frequency.exponentialRampToValueAtTime(tan2,t0+dai);
+    g.gain.setValueAtTime(0,t0);
+    g.gain.linearRampToValueAtTime(to,t0+Math.min(.012,dai/3));
+    g.gain.exponentialRampToValueAtTime(.0001,t0+dai);
+    src.connect(f); f.connect(g); g.connect(dichTieng(c));
+    src.start(t0); src.stop(t0+dai+.02);
+  }
+  /** một hình sin ngắn, cho phần trầm của tiếng đặt quân xuống */
+  function u(c,{t=0,dai=.09,tan=150,to=.08}={}){
+    const o=c.createOscillator(), g=c.createGain();
+    const t0=c.currentTime+t;
+    o.type="sine"; o.frequency.setValueAtTime(tan,t0);
+    o.frequency.exponentialRampToValueAtTime(tan*.6,t0+dai);
+    g.gain.setValueAtTime(0,t0);
+    g.gain.linearRampToValueAtTime(to,t0+.008);
+    g.gain.exponentialRampToValueAtTime(.0001,t0+dai);
+    o.connect(g); g.connect(dichTieng(c));
+    o.start(t0); o.stop(t0+dai+.02);
+  }
+  /* ---------------- GIỌNG ĐỌC ĐẾN LƯỢT ----------------
+     Web Speech có sẵn trong trình duyệt, không tải gì. Giọng tiếng Việt phụ
+     thuộc máy có cài hay không (Windows: "Microsoft HoaiMy"); không có thì để
+     trình duyệt tự chọn, và không có giọng nào thì im chứ không nổ.
+     `getVoices()` hay trả mảng RỖNG ở lần gọi đầu — danh sách nạp bất đồng bộ
+     rồi bắn `voiceschanged`, nên đừng chốt giọng một lần lúc dựng. */
+  let giongVN=null;
+  function timGiong(){
+    if(typeof speechSynthesis==="undefined") return null;
+    const ds=speechSynthesis.getVoices()||[];
+    if(!ds.length) return null;
+    giongVN=ds.find(v=>/^vi/i.test(v.lang))||null;
+    return giongVN;
+  }
+  if(typeof speechSynthesis!=="undefined"){
+    try{ speechSynthesis.addEventListener("voiceschanged",timGiong); }catch(_){}
+  }
+
+  /* ---------------- NHẠC NỀN ----------------
+     Chỉ còn nhạc THẬT người chơi bỏ vào `public/nhac/` hoặc `music/`.
+
+     ĐÃ TỎNG có ba bài tự sinh bằng Web Audio ở đây (Dạo phố / Chợ Tết /
+     Nhịp nhàng) cho trường hợp chưa có file nhạc nào. **Đã bỏ theo yêu cầu
+     của chủ dự án** — lần đầu bị chê "nghe sợ ma, sêm sêm nhau", viết lại cho
+     có giai điệu rồi vẫn bị bỏ khi đã có thư viện nhạc thật. Nhạc tự sinh
+     không đấu lại được nhạc người viết, đừng thêm lại.
+
+     Đổi lại: bản artifact một-file (chơi với bot, không có server) **không còn
+     nhạc nền nào** — nó không đọc được thư mục. Bảng Âm thanh tự biết điều
+     đó: không có bài nào thì nó chỉ đường bỏ nhạc vào, thay vì bày công tắc bật
+     rồi không phát gì. */
+
+  /* Dùng thẳng <audio> chứ không qua Web Audio: đơn giản hơn, và nó tự phát dần
+     nên bài 4 MB không phải tải xong mới nghe được. Đổi lại là nó **không nằm
+     trong DOM**, không dò bằng querySelector được — xem getter `dangPhat`. */
+  let tep=null;            // phần tử <audio> đang phát
+  let dsTep=[];            // danh sách lấy từ /api/nhac
+
+  /* Hết bài thì làm gì. Với thư viện vài trăm bài, lặp mãi một bài là tra tấn
+     — nên mặc định nhảy sang bài khác. Còn đúng một bài thì lặp, không có lựa
+     chọn nào khác. */
+  let lapMotBai=false;
+  try{ lapMotBai=localStorage.getItem("ctp-lap-bai")==="1"; }catch(_){}
+
+  function dungTep(){
+    if(!tep) return;
+    try{ tep.pause(); tep.src=""; }catch(_){}
+    tep=null;
+  }
+  function baiKhac(){
+    if(dsTep.length<2) return null;
+    let i=dsTep.findIndex(x=>x.ma===nhacHien);
+    let k=i;
+    // tránh bốc trúng chính bài vừa hết
+    for(let n=0;n<8&&k===i;n++) k=Math.floor(Math.random()*dsTep.length);
+    return dsTep[k===i?(i+1)%dsTep.length:k];
+  }
+  function batTep(bai){
+    dungTep();
+    try{
+      tep=new Audio(bai.url);
+      tep.loop=lapMotBai||dsTep.length<2;
+      tep.volume=volNhac;
+      tep.onended=()=>{
+        if(tep&&tep.loop) return;
+        const b=baiKhac(); if(!b) return;
+        nhacHien=b.ma;
+        try{ localStorage.setItem("ctp-nhac",nhacHien); }catch(_){}
+        batTep(b);
+        if(typeof veNutTieng==="function") veNutTieng();
+      };
+      tep.play().catch(()=>{});   // chưa có cú bấm nào thì trình duyệt từ chối, để moLai() lo
+    }catch(_){ tep=null; }
+  }
+
+  function dungNhac(){ dungTep(); }
+  function batNhac(){
+    const t=dsTep.find(x=>x.ma===nhacHien);
+    if(t) batTep(t); else dungTep();
+  }
+
+  return {
+    /** Nhạc trong `public/nhac/` và `music/`, do `napNhac()` đổ vào. */
+    get danhSachNhac(){ return dsTep.slice(); },
+    get lapMotBai(){ return lapMotBai; },
+    datLapMotBai(v){
+      lapMotBai=!!v;
+      try{ lapMotBai?localStorage.setItem("ctp-lap-bai","1")
+                    :localStorage.removeItem("ctp-lap-bai"); }catch(_){}
+      if(tep) tep.loop=lapMotBai||dsTep.length<2;
+    },
+    /** tên bài đang chọn, để hiện ngay trên nút không phải mở bảng */
+    get tenNhac(){
+      const b=dsTep.find(x=>x.ma===nhacHien);
+      return b?b.ten:"";
+    },
+    /** bốc một bài bất kỳ trong thư mục */
+    nhacNgauNhien(){
+      if(!dsTep.length) return false;
+      const b=baiKhac()||dsTep[Math.floor(Math.random()*dsTep.length)];
+      nhacHien=b.ma;
+      try{ localStorage.setItem("ctp-nhac",nhacHien); }catch(_){}
+      batTep(b); return true;
+    },
+    /** Đang phát gì, để kiểm tra được từ bên ngoài: `new Audio()` không nằm
+        trong DOM nên không dò bằng querySelector được. */
+    get dangPhat(){
+      if(tep) return {loai:"tep", url:tep.src, chay:!tep.paused,
+                      giay:+tep.currentTime.toFixed(1), vol:tep.volume, lap:tep.loop};
+      return null;
+    },
+    /** nạp danh sách từ server. Không có server (bản artifact) thì bỏ qua. */
+    async napNhac(){
+      try{
+        const r=await fetch("api/nhac",{cache:"no-store"});
+        if(!r.ok) return false;
+        const j=await r.json();
+        // `thuMuc` chỉ có khi hai file trùng tên — dùng để phân biệt trong bảng
+        dsTep=(j.bai||[]).map(b=>({ma:"tep:"+b.url, ten:b.ten, url:b.url, thuMuc:b.thuMuc}));
+        // đang chọn một bài tập tin mà nó còn đó thì phát tiếp
+        if(nhacHien.startsWith("tep:")&&dsTep.some(x=>x.ma===nhacHien)) batNhac();
+        return true;
+      }catch(_){ return false; }
+    },
+    get tat(){ return tat; },
+    get tatGiong(){ return tatGiong; },
+    /** đọc âm lượng theo loại: "tieng" | "giong" | "nhac" */
+    vol(loai){ return loai==="nhac"?volNhac:loai==="giong"?volGiong:volTieng; },
+    /** đặt âm lượng; áp ngay chứ không chờ phát lại */
+    datVol(loai,v){
+      v=Math.max(0,Math.min(1,+v||0));
+      if(loai==="nhac"){
+        volNhac=v;
+        if(tep){ try{ tep.volume=v; }catch(_){} }
+      }
+      else if(loai==="giong") volGiong=v;
+      else { volTieng=v; if(tiengGain) tiengGain.gain.value=v; }
+      try{ localStorage.setItem("ctp-vol-"+loai,String(v)); }catch(_){}
+    },
+    get nhac(){ return nhacHien; },
+    datTatGiong(v){
+      tatGiong=!!v;
+      try{ tatGiong?localStorage.setItem("ctp-tat-giong","1")
+                   :localStorage.removeItem("ctp-tat-giong"); }catch(_){}
+      if(tatGiong&&typeof speechSynthesis!=="undefined"){ try{ speechSynthesis.cancel(); }catch(_){} }
+    },
+    datNhac(ma){
+      nhacHien=dsTep.some(x=>x.ma===ma)?ma:"";
+      try{ nhacHien?localStorage.setItem("ctp-nhac",nhacHien)
+                   :localStorage.removeItem("ctp-nhac"); }catch(_){}
+      if(nhacHien) batNhac(); else dungNhac();
+    },
+    /** gọi sau cú bấm đầu tiên: trước đó trình duyệt chặn mọi tiếng */
+    moLai(){
+      if(!nhacHien) return;
+      if(tep){ try{ tep.play().catch(()=>{}); }catch(_){} return; }
+      batNhac();
+    },
+    /** đọc "đến lượt ..." — cắt câu cũ để không dồn ứ khi lượt chạy nhanh */
+    noiLuot(ten){
+      if(tatGiong||typeof speechSynthesis==="undefined") return;
+      try{
+        const v=giongVN||timGiong();
+        speechSynthesis.cancel();
+        const u=new SpeechSynthesisUtterance("Đến lượt "+ten);
+        if(v) u.voice=v;
+        u.lang=v?v.lang:"vi-VN"; u.rate=1.05; u.volume=volGiong;
+        speechSynthesis.speak(u);
+      }catch(_){}
+    },
+    datTat(v){
+      tat=!!v;
+      try{ tat?localStorage.setItem("ctp-tat-tieng","1")
+               :localStorage.removeItem("ctp-tat-tieng"); }catch(_){}
+    },
+    /** quân cờ đặt xuống một ô: cộc gỗ ngắn */
+    buocChan(){ const c=san(); if(!c) return;
+      hat(c,{dai:.05,tan:1800,Q:1.3,to:.95}); u(c,{dai:.08,tan:160,to:.75}); },
+    /** bay một nhịp qua nhiều ô (thẻ bắt dịch chuyển, vào tù) */
+    bay(){ const c=san(); if(!c) return;
+      hat(c,{dai:.34,tan:500,tan2:2400,Q:.8,to:1.4}); u(c,{t:.3,dai:.1,tan:140,to:.5}); },
+    /** xúc xắc: một chùm lạch cạch thưa dần, chốt bằng hai tiếng rơi */
+    xucXac(nhanh){ const c=san(); if(!c) return;
+      const n=nhanh?7:11, keo=nhanh?.42:.62;
+      for(let i=0;i<n;i++){
+        const u0=i/n;
+        hat(c,{t:u0*keo+Math.random()*.03, dai:.038,
+               tan:2600+Math.random()*1800, Q:2.2, to:1.2*(1-u0*.55)});
+      }
+      hat(c,{t:keo+.06,dai:.055,tan:1500,Q:1.6,to:1.2});
+      hat(c,{t:keo+.14,dai:.065,tan:1100,Q:1.4,to:.96});
+    },
+    /** rút thẻ: tiếng giấy miết, dải lọc chạy lên */
+    rutThe(){ const c=san(); if(!c) return;
+      hat(c,{dai:.26,tan:700,tan2:3400,Q:.7,to:2.2}); },
+    /** cất thẻ: như trên nhưng chạy xuống và khẽ hơn */
+    catThe(){ const c=san(); if(!c) return;
+      hat(c,{dai:.2,tan:3000,tan2:800,Q:.7,to:1.7}); },
+  };
+})();
+
 /* ====================== BÀN CỜ 3D ======================
    Tầng hiển thị. Không chạm vào logic game: đọc S, vẽ ra WebGL. */
 /* ======================== DÁNG 8 QUÂN CỜ ========================
@@ -2196,7 +3102,26 @@ const B3=(()=>{
   const tiles=[], pawns={};
   // tx,tz = ĐIỂM NHÌN trên mặt bàn. Trước đây camera luôn lookAt(0,0,0) nên
   // zoom là lao thẳng vào tâm bàn, không soi được góc nào khác.
-  const cv={r:33,th:0,ph:.95,tx:0,tz:0}, HOME={r:33,th:0,ph:.95,tx:0,tz:0};
+  /* Góc nhìn và khoảng cách mặc định đổi theo hình dạng khung:
+       · **điện thoại nằm ngang** (kiểu chơi chính): khung **thấp mà rộng**. Nhìn
+         nghiêng nhiều hơn cho bàn cờ dẹt xuống — vừa đúng khung — và **lại gần
+         hơn** (r nhỏ) vì bề ngang đang thừa rất nhiều;
+       · điện thoại dựng: ngược lại, nhìn từ trên xuống (ph nhỏ) cho bàn cờ
+         vuông vừa khung hẹp;
+       · máy tính: giữ nguyên như cũ.
+     Đo một lần lúc dựng. Xoay máy giữa chừng thì bấm nút *về góc nhìn đầu*
+     (biểu tượng ngôi nhà) — rẻ hơn nhiều so với theo dõi từng lần xoay. */
+  const _w=typeof window!=="undefined"?window.innerWidth:1500;
+  const _h=typeof window!=="undefined"?window.innerHeight:860;
+  const DT_NGANG=_h<=520&&_w>_h;          // điện thoại nằm ngang
+  const DT_DOC=_w<=760&&_h>_w;            // điện thoại dựng
+  /* Ba con số này **đo bằng mắt** ở khung 844×390, không tính ra được:
+       ph 1.12 + r 25 → bàn to nhưng dẹt quá, trống mảng trên;
+       ph 1.00 + r 25 + tz −1.6 → hàng dưới bị thanh nút che mất;
+       ph 1.05 + r 27 → vừa khung. Đừng chỉnh mò — chụp lại mà xem. */
+  const _ph=DT_NGANG?1.05:DT_DOC?.62:.95;
+  const _r =DT_NGANG?27  :DT_DOC?31 :33;
+  const cv={r:_r,th:0,ph:_ph,tx:0,tz:0}, HOME={r:_r,th:0,ph:_ph,tx:0,tz:0};
   let hover=-1, tipEl, stage, TH={}, centreKey="";
   let flyCard=null, cardHeld=false;
   let cardClose=null, closeRes=null;   // dấu × trên lá thẻ, và hàm đóng đang chờ
@@ -2696,6 +3621,7 @@ const B3=(()=>{
     if(!ok||!deck) return;
     const gp=makeFlyCard(d,text);
     sc.add(gp);
+    SFX.rutThe();
     cardClose=gp.userData.closeBtn;
 
     // xuất phát: đúng vị trí lá trên cùng của chồng
@@ -2735,11 +3661,28 @@ const B3=(()=>{
     });
     cardHeld=true;
   }
+  /**
+   * Cho máy Ở XA xem lá thẻ người khác vừa bốc. Khác `drawCard` + `waitCard`
+   * ở chỗ **không chờ bấm**: tự cất sau một nhịp. Chờ bấm thì người đang
+   * ngồi xem bị lá thẻ của người khác chắn tầm nhìn cho tới khi họ tự đóng.
+   * `cardHeld` chặn trường hợp máy này đang giữ thẻ của chính mình.
+   */
+  let dangXem=false;
+  async function xemThe(isCh,text){
+    if(!ok||dangXem||cardHeld) return;
+    dangXem=true;
+    try{
+      await drawCard(isCh,text);
+      await new Promise(r=>setTimeout(r,1800));
+      await dismissCard();
+    } finally { dangXem=false; }
+  }
   /** bỏ lá thẻ đang giữ: mờ dần rồi dọn */
   async function dismissCard(){
     const gp=flyCard; flyCard=null; cardHeld=false;
     cardClose=null; closeRes=null;
     if(!gp) return;
+    SFX.catThe();
     if(!RM()){
       const mats=[];
       // material có thể là một cái đơn lẻ, không phải mảng — spread cái đơn lẻ là nổ
@@ -2893,11 +3836,24 @@ const B3=(()=>{
     addDecks();
     sync();
   }
+  /* FOV 42° của THREE là góc **DỌC**; góc ngang = góc dọc × aspect. Trên khung
+     dọc của điện thoại (aspect ~0,68) góc ngang chỉ còn ~29° — bàn cờ bị cắt
+     cụt hai bên. Nới góc dọc ra để **giữ nguyên bề ngang nhìn thấy**, thay vì
+     lùi camera (lùi là đạp lên mức zoom người chơi tự chỉnh).
+     Chặn 76°: hơn nữa thì phối cảnh méo, ô gần to gấp mấy lần ô xa. */
+  const FOV_GOC=42, ASPECT_GOC=1.5;
+  const TAN_NGANG=Math.tan(FOV_GOC*Math.PI/360)*ASPECT_GOC;
   function resize(){
     if(!rn) return;
     const w=stage.clientWidth, h=stage.clientHeight;
     if(!w||!h) return;
-    rn.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix();
+    const asp=w/h;
+    rn.setSize(w,h,false);
+    cam.aspect=asp;
+    cam.fov = asp<ASPECT_GOC
+      ? Math.min(76, 2*Math.atan(TAN_NGANG/asp)*180/Math.PI)
+      : FOV_GOC;
+    cam.updateProjectionMatrix();
   }
   const PAN_LIM=11;          // đừng cho dời ra ngoài rìa bàn (nửa bàn = 10.7)
   function applyCam(){
@@ -3201,6 +4157,7 @@ const B3=(()=>{
     if(!ok||!vals||!vals.length) return 0;
     seenRoll=S.rollNo;        // chính mình tung thì khỏi lăn lại lần nữa khi sync
     rolling=true;
+    SFX.xucXac(fast);
     clearDice();
     const maxF=fast?62:96;
     const plan=vals.map((v,i)=>{
@@ -3339,14 +4296,17 @@ const B3=(()=>{
     // Nhịp CỐ ĐỊNH mỗi ô, không co lại theo số ô: đi như đang đếm 1-2-3-4-5.
     // Trước đây 185-steps*9 nên tung càng lớn càng phóng nhanh, nhìn vèo vèo.
     const g=pawns[p.id], dur=250;
-    for(let k=1;k<=steps;k++)
+    for(let k=1;k<=steps;k++){
+      SFX.buocChan();
       await tween(g,pawnSpot((from+k)%40,0,1),dur,.6);
+    }
     moving[p.id]=false;
     sync();
   }
   async function glide(p,to){
     if(!ok||RM()){ shown[p.id]=to; sync(); return; }
     shown[p.id]=to; moving[p.id]=true;
+    SFX.bay();
     await tween(pawns[p.id],pawnSpot(to,0,1),470,1.5);
     moving[p.id]=false;
     sync();
@@ -3356,12 +4316,35 @@ const B3=(()=>{
   function bindInput(){
     let down=false,lx=0,ly=0,moved=0;
     const el=rn.domElement;
+    /* ---- CHẠM HAI NGÓN để phóng to / thu nhỏ ----
+       Trên máy tính có con lăn chuột, điện thoại thì không — trước đây chỉ
+       xoay được chứ không zoom được bàn cờ. Giữ sổ các ngón đang chạm: một
+       ngón là xoay (như cũ), hai ngón là zoom theo khoảng cách giữa chúng.
+       `touch-action:none` trên #stage đã chặn trình duyệt tự phóng cả trang. */
+    const ngon=new Map();                 // pointerId -> {x,y}
+    let khoangCu=0;                       // khoảng cách hai ngón lần trước
+    const khoang=()=>{
+      const a=[...ngon.values()];
+      if(a.length<2) return 0;
+      return Math.hypot(a[0].x-a[1].x, a[0].y-a[1].y);
+    };
     el.addEventListener("pointerdown",e=>{
+      ngon.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(ngon.size>=2){
+        // sang chế độ hai ngón: bỏ dở cú xoay đang làm
+        down=false; stage.classList.remove("drag");
+        khoangCu=khoang();
+        return;
+      }
       down=true; moved=0; lx=e.clientX; ly=e.clientY;
       stage.classList.add("drag");
       try{ el.setPointerCapture(e.pointerId); }catch(_){}
     });
     const release=e=>{
+      ngon.delete(e.pointerId);
+      if(ngon.size<2) khoangCu=0;
+      // nhấc một trong hai ngón: đừng tính là cú bấm, cũng đừng xoay tiếp
+      if(ngon.size===1){ down=false; stage.classList.remove("drag"); return; }
       if(!down) return;
       down=false; stage.classList.remove("drag");
       // di chuyển ít thì coi là CLICK, không phải kéo xoay
@@ -3376,8 +4359,23 @@ const B3=(()=>{
       }
     };
     el.addEventListener("pointerup",release);
-    el.addEventListener("pointercancel",()=>{ down=false; stage.classList.remove("drag"); });
+    el.addEventListener("pointercancel",e=>{
+      ngon.delete(e.pointerId); if(ngon.size<2) khoangCu=0;
+      down=false; stage.classList.remove("drag");
+    });
     el.addEventListener("pointermove",e=>{
+      if(ngon.has(e.pointerId)) ngon.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(ngon.size>=2){
+        const k=khoang();
+        if(khoangCu>0&&k>0){
+          // xòe ra (k>khoảngCũ) = lại gần = r nhỏ đi
+          cv.r*=khoangCu/k;
+          applyCam();
+          tipEl.classList.remove("on");
+        }
+        khoangCu=k;
+        return;
+      }
       if(down){
         const dx=e.clientX-lx, dy=e.clientY-ly;
         moved+=Math.abs(dx)+Math.abs(dy);
@@ -3396,6 +4394,9 @@ const B3=(()=>{
     el.addEventListener("wheel",e=>{
       e.preventDefault(); cv.r*=1+Math.sign(e.deltaY)*.08; applyCam();
     },{passive:false});
+    const zoomNut=k=>{ cv.r*=k; applyCam(); };
+    document.getElementById("camIn").onclick=()=>zoomNut(.85);
+    document.getElementById("camOut").onclick=()=>zoomNut(1/.85);
     document.getElementById("camL").onclick=()=>{ cv.th-=Math.PI/2; applyCam(); };
     document.getElementById("camR").onclick=()=>{ cv.th+=Math.PI/2; applyCam(); };
     document.getElementById("camT").onclick=()=>{ cv.ph=.2; applyCam(); };
@@ -3501,11 +4502,14 @@ const B3=(()=>{
     if(i<0){ tipEl.classList.remove("on"); return; }
     tipEl.innerHTML=tipHTML(i);
     tipEl.classList.add("on");
+    // getBoundingClientRect chứ không offsetWidth: #tip đang zoom, cần cỡ THẤY
+    // được để so với khung bàn cờ, mà offsetWidth không đảm bảo điều đó.
+    const tr=tipEl.getBoundingClientRect(), tz=UI_HS||1;
     let x=e.clientX-r.left+15, y=e.clientY-r.top+15;
-    if(x+tipEl.offsetWidth>r.width-6)  x=e.clientX-r.left-tipEl.offsetWidth-15;
-    if(y+tipEl.offsetHeight>r.height-6) y=e.clientY-r.top-tipEl.offsetHeight-15;
-    tipEl.style.left=Math.max(6,x)+"px";
-    tipEl.style.top=Math.max(6,y)+"px";
+    if(x+tr.width>r.width-6)   x=e.clientX-r.left-tr.width-15;
+    if(y+tr.height>r.height-6) y=e.clientY-r.top-tr.height-15;
+    tipEl.style.left=(Math.max(6,x)/tz)+"px";
+    tipEl.style.top=(Math.max(6,y)/tz)+"px";
   }
   function tipHTML(i){
     const c=BOARD[i], pr=S.props[i];
@@ -3537,7 +4541,9 @@ const B3=(()=>{
     if(here.length) h+=rowf("Đang đứng",here.map(q=>q.name).join(", "));
     return h;
   }
-  return {init,sync,hop,glide,drawCard,dismissCard,rebuildPawns,armDeck,roll3d,clearDice,waitClose,armDice,onDiceTap,showDice,pan,
+  return {init,sync,hop,glide,drawCard,dismissCard,xemThe,rebuildPawns,armDeck,roll3d,clearDice,waitClose,armDice,onDiceTap,showDice,pan,
+    /** trạng thái camera — để kiểm tra từ ngoài (zoom, góc nhìn) */
+    get gocNhin(){ return {r:+cv.r.toFixed(2), th:+cv.th.toFixed(3), ph:+cv.ph.toFixed(3), fov:cam?+cam.fov.toFixed(1):0}; },
           get diceRolling(){return rolling;},
           get camAt(){return {x:cv.tx,z:cv.tz,th:cv.th,r:cv.r};},
           get diceReady(){return diceArmed;},get ready(){return ok;}};
@@ -3549,15 +4555,24 @@ function renderBoard(){
   B3.sync();
 }
 /** bảng nổi giữa-trên: đang tới lượt ai */
+/* Lượt đã đọc rồi. renderTurnBar() chạy rất nhiều lần mỗi lượt, không có dấu
+   này thì giọng đọc chồng lên nhau liên tục. `turnNo` và `cur` đi cùng nhau vì
+   ra đôi thì `cur` giữ nguyên mà `turnNo` không tăng — đọc một lần là đủ. */
+let luotDaNoi="";
 function renderTurnBar(){
   const bar=$("turnbar"); if(!bar) return;
-  if(S.phase==="over"){ bar.hidden=true; return; }
+  if(S.phase==="over"){ bar.hidden=true; luotDaNoi=""; return; }
   const cur=P();
   bar.hidden=false;
   $("tbDot").style.setProperty("background","var("+cur.cv+")");
   $("tbText").innerHTML=cur.id===myId
     ? "Đến lượt <strong>bạn</strong>"
     : "Đến lượt <strong>"+esc(cur.name)+"</strong>";
+  const dau=S.turnNo+"|"+cur.id;
+  if(dau!==luotDaNoi){
+    luotDaNoi=dau;
+    SFX.noiLuot(cur.id===myId?"bạn":cur.name);
+  }
 }
 
 function drawDice(){
@@ -3603,7 +4618,8 @@ function renderBS(){
   $("bs").innerHTML=`
     <div class="bs-name"><div class="bs-dot" style="background:var(${p.cv})"></div>
       <div><div class="bs-who">${p.name}</div>
-      <div class="bs-tag">${p.dead?"đã phá sản":owned(p).length+" ô đất"+(p.inJail?" · đang ở tù":"")}</div></div></div>
+      <div class="bs-tag">${p.dead?(p.quit?"đã giải thể":"đã phá sản")
+        :owned(p).length+" ô đất"+(p.inJail?" · đang ở tù":"")}</div></div></div>
     <div class="rows">
       <div class="row"><span class="row-k">Tiền mặt</span><span class="row-v">${money(p.cash)}</span></div>
       <div class="row"><span class="row-k">Đất (thanh lý 55%)</span><span class="row-v">${money(landV)}</span></div>
@@ -3657,7 +4673,8 @@ function renderStand(){
     const rt=rating(p);
     return `<div class="pl ${p.id===S.cur&&S.phase!=="over"?"active":""} ${p.dead?"dead":""}">
       <div class="pl-dot" style="background:var(${p.cv})"></div>
-      <div class="pl-n">${p.name}${p.bot?"<span>bot</span>":""}${p.dead?"<span>phá sản</span>":
+      <div class="pl-n">${p.name}${p.bot?"<span>bot</span>":""}${p.dead
+        ?"<span>"+(p.quit?"giải thể":"phá sản")+"</span>":
         (p.inJail?"<span>tù</span>":"")}</div>
       <div class="pl-fig"><div class="pl-nw">${money(netWorth(p))}</div>
         <div class="pl-sub">${owned(p).length} ô · ${rt.let} · nợ ${money(debtTotal(p))}</div></div>
@@ -3672,6 +4689,46 @@ function renderStand(){
 function myMove(){
   const me=ME();
   return S.cur===myId&&!S.busy&&S.phase!=="over"&&!me.dead&&!amSpectator();
+}
+/* ===== TỰ KẾT THÚC LƯỢT =====
+   Người hay quên bấm *Kết thúc lượt* làm cả phòng ngồi chờ. Đặt số giây thì
+   hết giờ tự chuyển. Ba điều phải giữ:
+     · **chỉ đếm ở máy của chính người đến lượt** — máy khác mà cũng đếm rồi đẩy
+       là hai máy cùng chuyển lượt, lệch state (server sẽ từ chối, nhưng đừng
+       để đến mức đó);
+     · **đang mở bảng nào đó thì không đếm** — đang cân nhắc mua đất hay xây nhà
+       mà bị cướp lượt thì tức hơn là chờ;
+     · chỉ đếm ở pha "acted" — pha "roll" là chưa tung, tự bỏ lượt là vô lý. */
+let TU_HET=0;              // số giây, 0 = tắt
+try{ TU_HET=+(localStorage.getItem("ctp-tu-het")||0)||0; }catch(_){}
+let henHetLuot=null, conLai=0;
+function dungDemLuot(){
+  if(henHetLuot){ clearInterval(henHetLuot); henHetLuot=null; }
+  conLai=0;
+}
+function nhipDemLuot(){
+  const nen = TU_HET>0 && myMove() && S.phase==="acted" && !S.busy && !S.auc
+              && $("scrim") && $("scrim").hidden!==false;
+  if(!nen){ if(henHetLuot) dungDemLuot(); veDemLuot(); return; }
+  if(henHetLuot) return;                  // đang đếm rồi
+  conLai=TU_HET;
+  veDemLuot();
+  henHetLuot=setInterval(()=>{
+    // cảnh đổi giữa chừng (mở bảng, hết lượt, sang người khác) thì thôi
+    if(!(TU_HET>0 && myMove() && S.phase==="acted" && !S.busy && !S.auc
+         && $("scrim") && $("scrim").hidden!==false)){ dungDemLuot(); veDemLuot(); return; }
+    conLai--;
+    veDemLuot();
+    if(conLai<=0){
+      dungDemLuot();
+      say(who(P())+" hết giờ — <strong>tự kết thúc lượt</strong>.");
+      nextTurn();
+    }
+  },1000);
+}
+function veDemLuot(){
+  const b=$("btnEnd"); if(!b) return;
+  b.textContent = (henHetLuot&&conLai>0) ? "Kết thúc lượt ("+conLai+")" : "Kết thúc lượt";
 }
 function renderBar(){
   const me=ME(), myTurn=myMove();
@@ -3700,7 +4757,8 @@ function renderBar(){
     : "Đang đấu giá <b>"+BOARD[S.auc.i].n+"</b> — chờ <b>"+
       (S.players[S.auc.turn]?S.players[S.auc.turn].name:"chốt sổ")+"</b>…";
   else if(S.phase==="over") h="Game kết thúc. Bấm <b>Game mới</b> để chơi lại.";
-  else if(me.dead) h="Bạn đã phá sản — xem các bot đấu tiếp.";
+  else if(me.dead) h=me.quit?"Bạn đã <b>giải thể</b> — đã rời ván, giờ chỉ xem."
+                            :"Bạn đã phá sản — xem các bot đấu tiếp.";
   else if(S.busy) h="Đang xử lý…";
   else if(amSpectator()) h="Bạn đang <b>xem</b> — vào sảnh khi hết ván này.";
   else if(S.cur!==myId) h="Lượt của <b>"+P().name+"</b>…";
@@ -3711,6 +4769,8 @@ function renderBar(){
     :"<b>Bấm vào xúc xắc</b> trên bàn để tung. Trước đó cân nhắc <b>Quản lý tài sản</b> — bán chủ động 70%, bị siết chỉ 55%.";
   else h="Xong lượt. Có thể xây nhà / trả nợ trước khi kết thúc.";
   $("hint").innerHTML=h;
+  coThanhNgang();        // số nút trong thanh đổi theo chế độ và theo pha lượt
+  nhipDemLuot();
 }
 function renderAll(){renderBoard();renderTurnBar();drawDice();drawLedger();renderTape();
   renderBS();renderDebts();renderStand();renderBar();renderNotice();}
@@ -3722,13 +4782,20 @@ let asidePos=null;          // nhớ vị trí bảng giữa các lần mở
 function makeDraggable(){
   const m=$("modal"), h=m.querySelector(".m-h");
   if(!h) return;
+  /* Điện thoại: bảng dính mép dưới, rộng hết màn (CSS). Kéo thả vô nghĩa,
+     mà còn cướp mất cử chỉ cuộn trong bảng. */
+  if(dtHep()){
+    m.style.left=m.style.top="";
+    return;
+  }
   h.classList.add("draghandle");
   const clamp=()=>{
     const r=m.getBoundingClientRect();
     asidePos.x=Math.max(6,Math.min(window.innerWidth-r.width-6,asidePos.x));
     asidePos.y=Math.max(6,Math.min(window.innerHeight-r.height-6,asidePos.y));
-    m.style.left=asidePos.x+"px";
-    m.style.top=asidePos.y+"px";
+    const z=UI_HS||1;                  // như winPlace: asidePos là px khung nhìn
+    m.style.left=(asidePos.x/z)+"px";
+    m.style.top=(asidePos.y/z)+"px";
   };
   if(!asidePos){
     const r=m.getBoundingClientRect();
@@ -3769,6 +4836,184 @@ function closeModal(){
   m.style.left=m.style.top="";
   $("scrim").hidden=true; $("scrim").className="scrim"; m.innerHTML="";
   if(lastFocus&&lastFocus.focus) lastFocus.focus(); }
+
+/**
+ * Bảng Âm thanh. Mọi công tắc ở đây **nhớ theo MÁY**, không theo ván: cùng một
+ * phòng thì mỗi người nghe nhạc khác nhau, hay tắt hẳn, không ảnh hưởng ai.
+ * Danh sách nhạc chỉ hiện khi nhạc đang bật — tắt rồi mà còn bày danh sách thì
+ * người chơi tưởng bấm vào là nghe được.
+ */
+let timNhac="";          // chữ đang gõ ở ô tìm bài, giữ giữa các lần vẽ lại
+/* Danh sách bài đang bày ra để chọn. Với thư viện vài trăm bài thì **tìm theo
+   tên là vô dụng** — không ai nhớ nổi tên 400 bài. Nên mặc định bốc đại một
+   nắm cho xem, kèm nút bốc lại nắm khác. Giữ ngoài draw() để vẽ lại bảng
+   (bấm nút, kéo thanh âm lượng) không làm danh sách nhảy loạn. */
+let nhacBay=null;        // mảng `ma` của nắm đang bày
+let nhacXemHet=false;    // người chơi bấm "xem tất cả"
+const NHAC_BAY=20;
+function openSound(){
+  if(S.busy||S.auc) return;
+  const draw=()=>{
+    const congTac=(id,bat,nhan,mo)=>
+      `<div class="line"><div class="line-m"><div class="line-n">${nhan}</div>
+        <div class="line-d">${mo}</div></div>
+        <div class="line-v">${bat?"đang bật":"đang tắt"}</div>
+        <button class="mini${bat?" go":""}" data-ct="${id}">${bat?"Tắt":"Bật"}</button></div>`;
+    /* Thanh trượt chỉ hiện khi loại đó đang bật — cùng lý do với danh sách nhạc:
+       bày cái kéo được trong khi nó đang tắt là đánh đố người chơi. */
+    const thanh=(id,nhan)=>{
+      const v=Math.round(SFX.vol(id)*100);
+      return `<div class="line"><div class="line-m"><div class="line-n">${nhan}</div>
+        <div class="slide"><input type="range" data-vol="${id}" min="0" max="100" step="5" value="${v}">
+        <span class="num" id="volV-${id}" style="font-weight:600;min-width:3.2em;text-align:right">${v}%</span>
+        </div></div><div class="line-v"></div></div>`;
+    };
+    let html=`<div class="m-h"><div class="m-eyebrow">Nhớ theo máy này</div>
+      <h2 class="m-t">Âm thanh</h2></div><div class="m-b">
+      <div class="opt"><div class="opt-h"><span class="opt-t">Tiếng trong ván</span>
+        <span class="opt-note">Tự tổng hợp trong trang, không tải tập tin nào</span></div>
+        <div class="opt-b">
+        ${congTac("tieng",!SFX.tat,"Tiếng động","Xúc xắc, quân đi, rút thẻ")}
+        ${SFX.tat?"":thanh("tieng","Âm lượng tiếng động")}
+        ${congTac("giong",!SFX.tatGiong,"Giọng đọc đến lượt","Đọc tên người tới lượt. Cần máy có giọng tiếng Việt, không có thì im")}
+        ${SFX.tatGiong?"":thanh("giong","Âm lượng giọng đọc")}
+        </div></div>
+      <div class="opt"><div class="opt-h"><span class="opt-t">Nhạc nền</span>
+        <span class="opt-note">Mỗi máy nghe một bài khác nhau cũng được</span></div>
+        <div class="opt-b">
+        ${SFX.danhSachNhac.length
+          ? congTac("nhac",!!SFX.nhac,"Nhạc nền","Tắt thì không bày danh sách bên dưới nữa")
+            + (SFX.nhac?thanh("nhac","Âm lượng nhạc"):"")
+          /* Không có bài nào thì **đừng bày công tắc** — bật lên mà không phát
+             gì thì người chơi tưởng hỏng. Chỉ đường bỏ nhạc vào. Bản artifact
+             một-file luôn rơi vào nhánh này: nó không có server để đọc thư mục. */
+          : `<div class="empty">Chưa có bài nào. Chép file nhạc vào thư mục
+              <b>public/nhac/</b> hoặc <b>music/</b> rồi tải lại trang.</div>`}`;
+    if(SFX.nhac){
+      /* Một thư mục vài trăm bài thì **không được in hết ra**. Đo thử với 403
+         bài: bảng cao 21.585px — **37 màn hình** — cuộn mỏi tay không tới nơi.
+         Giờ: ô tìm + chỉ hiện tối đa 12 bài khớp, bài đang phát luôn đứng đầu. */
+      const ds=SFX.danhSachNhac;
+      const tu=timNhac.trim().toLowerCase();
+      const khop=tu?ds.filter(b=>b.ten.toLowerCase().includes(tu)):ds;
+      const dangPhat=ds.find(b=>b.ma===SFX.nhac);
+
+      /* Bốc một nắm ngẫu nhiên. Ba bài tự sinh và mấy bài trong public/nhac/
+         **luôn đứng đầu**, không bỏ vào bông bốc: chúng chỉ có vài cái, lẩn vào
+         400 bài kia là cầm chắc không bao giờ thấy lại. */
+      const luon=ds.filter(b=>b.url&&b.url.startsWith("nhac/"));
+      const bocDuoc=ds.filter(b=>!luon.includes(b));
+      if(!nhacBay&&bocDuoc.length){
+        const t=bocDuoc.slice();
+        for(let i=t.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [t[i],t[j]]=[t[j],t[i]]; }
+        nhacBay=t.slice(0,NHAC_BAY).map(b=>b.ma);
+      }
+
+      let hien;
+      if(tu){                       // đang gõ tìm: hiện kết quả, không bốc
+        hien=khop.slice(0,40);
+      } else if(nhacXemHet){
+        hien=ds.slice();
+      } else {
+        const bay=new Set(nhacBay||[]);
+        hien=luon.concat(bocDuoc.filter(b=>bay.has(b.ma)));
+      }
+      hien=hien.filter(b=>b.ma!==SFX.nhac);
+      if(dangPhat&&(!tu||dangPhat.ten.toLowerCase().includes(tu))) hien.unshift(dangPhat);
+
+      html+=`<div class="line"><div class="line-m">
+        <div class="line-n">Tìm bài <span class="num" style="color:var(--ink-3)">${ds.length} bài</span></div>
+        <div class="slide"><input type="text" id="timNhac" placeholder="gõ vài chữ trong tên bài…"
+          value="${esc(timNhac)}" style="flex:1;min-width:0;font:inherit;padding:5px 8px;
+          background:var(--sunk);border:1px solid var(--rule);border-radius:3px;color:var(--ink)"></div>
+        </div><div class="line-v"></div>
+        <button class="mini" id="nhacNgau" title="Bốc đại một bài và phát luôn">Phát đại</button></div>`;
+
+      if(!tu&&bocDuoc.length>NHAC_BAY){
+        html+=`<div class="line"><div class="line-m">
+          <div class="line-n">${nhacXemHet?"Đang hiện tất cả "+ds.length+" bài":"Đang bày "+NHAC_BAY+" bài bốc ngẫu nhiên"}</div>
+          <div class="line-d">${nhacXemHet?"cuộn dài đó — quay về bày từng nắm cho dễ chọn":"không nhớ tên bài thì cứ bốc nắm khác"}</div></div>
+          <div class="line-v" style="display:flex;gap:5px">
+          ${nhacXemHet?"":`<button class="mini" id="nhacBoc">Bốc ${NHAC_BAY} bài khác</button>`}
+          <button class="mini" id="nhacHet">${nhacXemHet?"Bày từng nắm":"Xem tất cả"}</button>
+          </div></div>`;
+      }
+
+      if(ds.length>1){
+        html+=`<div class="line"><div class="line-m"><div class="line-n">Hết bài thì</div>
+          <div class="line-d">${SFX.lapMotBai?"phát lại chính bài này":"nhảy sang một bài khác"}</div></div>
+          <div class="line-v"></div>
+          <button class="mini" data-ct="lap">${SFX.lapMotBai?"Đổi sang bài khác":"Lặp bài này"}</button></div>`;
+      }
+
+      if(!hien.length){
+        html+=`<div class="empty">Không có bài nào khớp “${esc(timNhac)}”.</div>`;
+      }
+      hien.forEach(b=>{
+        const dang=b.ma===SFX.nhac;
+        /* Trùng tên thì máy chủ gắn kèm `thuMuc` — hai file cùng tên rất hay là
+           hai bản thu khác nhau, phải cho người chơi phân biệt được. */
+        let mo=dang?"đang phát":"bấm để đổi sang bài này";
+        if(b.thuMuc) mo+=" &middot; <b>"+esc(b.thuMuc)+"/</b>";
+        html+=`<div class="line"><div class="line-m"><div class="line-n">${esc(b.ten)}</div>
+          <div class="line-d">${mo}</div></div>
+          <div class="line-v"></div>
+          <button class="mini${dang?" go":""}" data-bai="${esc(b.ma)}">${dang?"Đang chọn":"Chọn"}</button></div>`;
+      });
+      const con=(tu?khop.length:ds.length)-hien.length;
+      if(con>0) html+=`<div class="empty">Còn <b>${con}</b> bài nữa — ${
+        tu?"gõ rõ hơn để lọc bớt":"bấm <b>Bốc "+NHAC_BAY+" bài khác</b> hoặc <b>Xem tất cả</b>"}.</div>`;
+    }
+    html+=`</div></div></div><div class="m-f"><button class="btn" id="sClose">Xong</button>
+      <div class="hint">Thêm bài: chép file nhạc vào thư mục <b>public/nhac/</b> rồi tải lại trang.</div></div>`;
+    openModal(html,()=>{
+      document.querySelectorAll("[data-ct]").forEach(b=>b.onclick=()=>{
+        const k=b.dataset.ct;
+        if(k==="tieng"){ SFX.datTat(!SFX.tat); if(!SFX.tat) SFX.buocChan(); }
+        else if(k==="giong"){ SFX.datTatGiong(!SFX.tatGiong); }
+        else if(k==="lap"){ SFX.datLapMotBai(!SFX.lapMotBai); }
+        else if(k==="nhac"){ SFX.datNhac(SFX.nhac?"":SFX.danhSachNhac[0].ma); }
+        veNutTieng(); draw();
+      });
+      const ot=document.getElementById("timNhac");
+      if(ot){
+        /* Vẽ lại sau mỗi chữ là mất tiêu điểm — giữ nguyên ô, chỉ vẽ lại phần
+           danh sách. Đơn giản nhất: vẽ lại cả bảng rồi trả tiêu điểm và con trỏ. */
+        ot.oninput=()=>{
+          timNhac=ot.value;
+          const vt=ot.selectionStart;
+          draw();
+          const o2=document.getElementById("timNhac");
+          if(o2){ o2.focus(); try{ o2.setSelectionRange(vt,vt); }catch(_){} }
+        };
+      }
+      const nn=document.getElementById("nhacNgau");
+      if(nn) nn.onclick=()=>{ SFX.nhacNgauNhien(); veNutTieng(); draw(); };
+      const nb=document.getElementById("nhacBoc");
+      if(nb) nb.onclick=()=>{ nhacBay=null; draw(); };     // null = bốc lại nắm mới
+      const nh=document.getElementById("nhacHet");
+      if(nh) nh.onclick=()=>{ nhacXemHet=!nhacXemHet; draw(); };
+      document.querySelectorAll("[data-bai]").forEach(b=>b.onclick=()=>{
+        SFX.datNhac(b.dataset.bai); draw();
+      });
+      /* Kéo thì đổi ngay, và **không dựng lại bảng**: dựng lại là mất tiêu
+         điểm chuột giữa cú kéo, thanh trượt nhảy lại từ đầu. */
+      document.querySelectorAll("[data-vol]").forEach(r=>{
+        const loai=r.dataset.vol, nhan=document.getElementById("volV-"+loai);
+        r.oninput=()=>{
+          const v=+r.value;
+          if(nhan) nhan.textContent=v+"%";
+          SFX.datVol(loai,v/100);
+        };
+        // nghe thử ngay khi thả tay, khỏi phải đoán to nhỏ thế nào
+        r.onchange=()=>{ if(loai==="tieng") SFX.xucXac(true);
+                         else if(loai==="giong") SFX.noiLuot("bạn"); };
+      });
+      document.getElementById("sClose").onclick=()=>{ closeModal(); renderAll(); };
+    });
+  };
+  draw();
+}
 
 /* ============================ LUẬT ============================
    Bảng giá được sinh TỪ dữ liệu BOARD, không gõ tay — nên tài liệu
@@ -3955,7 +5200,7 @@ function openRules(){
     '<li>Chỉ được hoãn khi <b>tài sản thanh lý ≥ tổng nợ</b>. Không đạt thì phá sản ngay &mdash; '+
       'để không ai chơi miễn phí bằng nợ rác.</li></ul>'+
 
-    '<h4>12 &middot; Phá sản &amp; thứ tự trả nợ</h4>'+
+    '<h4>12 &middot; Phá sản, giải thể &amp; thứ tự trả nợ</h4>'+
     '<ul><li>Phá sản khi <b>tổng nợ &gt; tài sản thanh lý</b>, hoặc không huy động nổi tiền đến hạn.</li>'+
     '<li>Thanh lý toàn bộ rồi trả theo đúng thứ tự: '+
       '<b>① Ngân hàng → ② Kẻ kết liễu → ③ Chủ nợ lớn đến bé</b> '+
@@ -3965,6 +5210,19 @@ function openRules(){
       'dừng vào thì không phải trả gì mà cũng không được mua.</li>'+
     '<li>Hệ quả quan trọng: <b>cho nợ là đánh cược</b>. Đối thủ đang nợ ngân hàng ngập đầu thì '+
       'khoản họ nợ bạn có thể về 0 &mdash; nên có lúc bạn muốn siết họ ngay thay vì để lãi chạy thêm.</li></ul>'+
+    '<p><b>GIẢI THỂ</b> &mdash; nút ở cuối bảng <b>Quản lý tài sản</b>, dành cho người có việc '+
+    'phải đi giữa ván dài. Tự nguyện nên nhẹ tay hơn phá sản ở ba chỗ:</p>'+
+    '<ul><li>Thanh lý theo <b>giá chủ động '+pct(CFG.sellVol)+'</b>, không phải giá bán gấp '+
+      pct(CFG.sellForced)+' &mdash; đây là rút vốn có kế hoạch, không phải bị siết đến chân tường.</li>'+
+    '<li>Đất <b>về như ban đầu và KHÔNG đóng băng</b>: ai dừng vào là mua được ngay. '+
+      'Đóng băng là hình phạt cho người thua trong cuộc, mà để 10 ô nằm đắp chiếu tới hết ván '+
+      'thì cả bàn cùng chịu.</li>'+
+    '<li><b>Không có kẻ kết liễu</b> &mdash; không ai hạ ai, nên trả nợ chỉ còn hai bậc: '+
+      '<b>① Ngân hàng → ② Chủ nợ lớn đến bé</b>. Trả xong mà còn tiền thì số đó '+
+      '<b>rời sàn cùng người chơi</b>, không chia cho ai: chia là mở đường cho hai người bắt tay '+
+      'dồn đất rồi giải thể để bơm tiền sang nhau.</li></ul>'+
+    '<p>Chỉ bấm được <b>trong lượt của mình</b> (máy chủ chỉ nhận lệnh của người đang đến lượt), '+
+    'và có bảng hỏi lại &mdash; bấm rồi thì không có đường về trong ván này.</p>'+
 
     '<h4>12 &middot; Chu kỳ kinh tế</h4>'+
     '<p>Mỗi vòng thị trường đổi trạng thái. Cú siết kép của suy thoái: đúng lúc khó thu tiền '+
@@ -4051,6 +5309,22 @@ const NET = (() => {
       return true;
     }catch(e){ lastErr = code(e); return false; }
   }
+  /** Chủ phòng đuổi người khác khỏi ghế. Bản artifact ghi thẳng vào db nên
+      không có ai kiểm quyền hộ — giao diện chỉ hiện nút cho ghế 0. Bản chạy
+      server thì `/api/kick` tự kiểm, xem mkclient.py. */
+  async function kickSeat(slot, uid){
+    if(!DB || slot == null || slot < 0) return false;
+    try{
+      // Đọc trước rồi mới xóa: giữa lúc bấm, người đó có thể đã tự rời và
+      // người khác vào đúng ghế ấy — xóa mù là đuổi nhầm người vô can.
+      const ref = DB.doc(SEAT(slot));
+      const snap = await ref.get();
+      const cur = snap.exists ? snap.data() : null;
+      if(!cur || (uid && cur.uid !== uid)) return false;
+      await ref.delete();
+      return true;
+    }catch(e){ lastErr = code(e); return false; }
+  }
   async function releaseSeat(i){
     if(!DB) return;
     try{
@@ -4093,7 +5367,7 @@ const NET = (() => {
   }
   const code = e => (e && (e.code || e.message)) || "không rõ";
   return {
-    init, claimSeat, releaseSeat, push, subscribe,
+    init, claimSeat, releaseSeat, kickSeat, push, subscribe,
     get uid(){ return uid; },
     get suggestedName(){ return myName; },
     get ready(){ return !!DB; },
@@ -4135,7 +5409,7 @@ const amHost = () => {
 async function newMatch(){
   if(S.busy||S.auc) return; // xem openManage()
   closeModal();
-  if(MODE !== "online"){ newGame(); B3.rebuildPawns(); renderAll(); return; }
+  if(MODE !== "online"){ newLocalGame(); return; }
   if(!amHost()){
     say("Chỉ <strong>chủ phòng</strong> mở được ván mới.",1);
     renderAll(); return;
@@ -4261,6 +5535,14 @@ function renderLobby(){
             <span class="lname">${esc(s.name)}</span>
             ${k === 0 ? '<span class="tag">chủ phòng</span>' : ""}
             ${s.uid === NET.uid ? '<span class="tag">bạn</span>' : ""}
+            ${/* Chỉ chủ phòng thấy nút này, và không tự đuổi mình được: chủ phòng là
+                 seats[0], tự đuổi là ghế 0 sang tay người khác giữa chừng. Muốn ra
+                 thì bấm *Rời ghế*. Máy chủ kiểm lại cả hai điều này, không tin
+                 giao diện — xem /api/kick. */""
+             }${amHost() && s.uid !== NET.uid
+              ? `<button class="mini" data-kick="${esc(s.uid)}" data-kickten="${esc(s.name)}"
+                   style="margin-left:auto" title="Đuổi khỏi phòng">Đuổi</button>`
+              : ""}
           </div>`).join("") : '<div class="empty">Chưa có ai. Bấm Vào ghế.</div>'}
       </div>
     </div>`;
@@ -4276,6 +5558,15 @@ function renderLobby(){
   if(j) j.onclick = joinSeat;
   const lv = $("lobLeave");
   if(lv) lv.onclick = leaveSeat;
+  el.querySelectorAll("[data-kick]").forEach(b => b.onclick = async () => {
+    const uid = b.dataset.kick, ten = b.dataset.kickten || "người này";
+    b.disabled = true;
+    const i = seatList.findIndex(x => x && x.uid === uid);
+    const ok = await NET.kickSeat(i, uid);
+    netNote = ok ? "Đã đuổi " + ten + " khỏi phòng."
+                 : "Không đuổi được" + (NET.lastError ? " (" + NET.lastError + ")" : "") + ".";
+    renderLobby();
+  });
   el.querySelectorAll("[data-dice]").forEach(b => b.onclick = () => {
     DICE = +b.dataset.dice; S.dice = DICE;
     $("dice1").classList.toggle("on", DICE === 1);
@@ -4354,6 +5645,7 @@ async function startMatch(){
     phase: "playing", seats: seated, dice: DICE,
     seq: 1, snap: trimState(S), by: NET.uid, at: Date.now(),
   });
+  kickBotMoMan();          // ghế đầu tiên bốc được là bot thì chủ phòng đá hộ
 }
 /** chủ phòng mở ván mới: mọi người về sảnh */
 async function backToLobby(){
@@ -4370,8 +5662,30 @@ function pushState(){
   if(MODE !== "online" || !roomDoc || roomDoc.phase !== "playing") return;
   pushSeq = (roomDoc.seq || 0) + 1;
   appliedSeq = pushSeq;              // của mình thì không cần áp lại
-  NET.push({ ...roomDoc, seq: pushSeq, snap: trimState(S),
-             by: NET.uid, at: Date.now() });
+  /* Bản artifact ghi thẳng vào db nên seq lưu đúng số vừa đoán. Bản server thì
+     **tự cấp seq** (`r.seq = r.seq + 1`), nên đoán là sai ngay khi đẩy hai lần
+     trước khi ghé đầu tiên về — rất hay xảy ra vì một lượt có nhiều cú đẩy
+     cách nhau cạnh hoạt ảnh. Đoán lệch thì đợt ghé sau bị coi là "của người
+     khác" và ảnh cũ đè lại lên S. Nhận lại số thật để không phải đoán. */
+  Promise.resolve(NET.push({ ...roomDoc, seq: pushSeq, snap: trimState(S),
+                             by: NET.uid, at: Date.now() }))
+    .then(r => {
+      /* ĐẨY BỊ TỪ CHỐI (`false`). Hay gặp nhất là 403 "chưa đến lượt bạn":
+         state trên máy này đã rẽ khỏi state chung — nó tưởng đang đến lượt
+         mình còn server thì không. Giữ nguyên `appliedSeq` vừa đoán là **tự
+         khóa mình**: đúng gói mang số đó của server sẽ bị `applyRoom()` bỏ
+         qua, và hai máy lệch nhau VĨNH VIỄN. Đặt về -1 để nhận lại bản của
+         server ở gói tới — server là trọng tài, máy này sai thì máy này chịu.
+
+         Đã gặp thật lúc chơi thử hai máy: một bên chạy tới vòng 4 trong khi
+         bên kia đứng ở vòng 2, không bên nào báo lỗi gì.
+
+         `r === true` là bản artifact (ghi thẳng vào db, không trả seq) — đó là
+         **thành công**, và số vừa đoán đúng, đừng đụng vào. */
+      if(!r){ appliedSeq = -1; return; }
+      if(typeof r.seq === "number") appliedSeq = Math.max(appliedSeq, r.seq);
+    })
+    .catch(() => { appliedSeq = -1; });
 }
 function applyRoom(doc, meta, err){
   roomDoc = doc;
@@ -4392,6 +5706,14 @@ function applyRoom(doc, meta, err){
       renderLobby(); renderAll();
       return;
     }
+    /* Máy này đang tính lượt: S là bản MỚI NHẤT, còn gói từ server là ẢNH
+       CŨ của chính mình — nơi duy nhất đẩy được lúc này là đây (server chỉ
+       nhận của người giữ ghế `snap.cur`). Thay cả S là **nuốt mất mọi thứ
+       vừa làm trong lượt**: quân cờ bật về ô trước, quyền xây mất, lượt coi
+       như không đi. Đó chính là lỗi "bốc thẻ đi tới Thái Nguyên mà quân đứng
+       yên ở ô Cơ Hội". Phiên đấu giá là ngoại lệ duy nhất và đã có nhánh
+       `aucDriver` ở trên lo. */
+    if(turnDriver){ renderLobby(); renderAll(); return; }
     S = doc.snap;
     S.busy = false;
     const mine = (doc.seats || []).findIndex(s => s && s.uid === NET.uid);
@@ -4417,7 +5739,7 @@ function setMode(m){
   if(m === "local"){
     myId = 0;
     $("lobby").hidden = true;
-    newGame(); B3.rebuildPawns(); renderAll();
+    newLocalGame();
     return;
   }
   pick = null;
@@ -4449,21 +5771,169 @@ $("btnRules").onclick=openRules;
    kể cả khi đổi cỡ cửa sổ. Vị trí/kích thước giữ trong WIN, không đọc ngược
    từ DOM — đọc ngược sẽ trôi dần mỗi lần kẹp. */
 const WIN={};
-/** vị trí và cỡ mặc định lần đầu mở, tính theo khung hiện tại */
-const WIN_DEF={
-  railwin:()=>({x:window.innerWidth-372,y:64,
-                w:356,h:Math.min(560,window.innerHeight-140)}),
-  logwin: ()=>({x:14,y:Math.max(12,window.innerHeight-360),w:420,h:300}),
+/**
+ * Vị trí và cỡ mặc định lần đầu mở. Theo **tỉ lệ** khung nhìn chứ không cứng
+ * 356×560: trên 27" thì 356px là một dải mỏng bên phải, nhưng trên 14" phóng
+ * 150% (khung nhìn ~820×460) thì chính 356px ấy ăn 43% bề ngang và trọn chiều
+ * cao — bàn cờ còn một mẩu. Chặn trên giữ nguyên số cũ nên màn to không đổi gì.
+ * Người chơi kéo to nhỏ lại lúc nào cũng được; đây chỉ là cỡ mở lần đầu.
+ */
+/* Mép trên/dưới của phần khung trống giữa hai thanh ngang. Đo từ DOM chứ 
+   không ghim 64px: `.float` là `z-index:30` còn `.masthead` là `8`, nên cửa sổ
+   nổi đè lên thanh nút — ghim số cứng là đúng trên màn rộng, còn màn hẹp
+   thì thanh nút xuống hai dòng và bị che mất nửa chữ. */
+const vungTren=()=>{
+  const t=document.querySelector(".tape");
+  return t?Math.round(t.getBoundingClientRect().bottom)+8:64;
 };
+const vungDuoi=()=>{
+  const a=document.querySelector(".actionbar");
+  return a?Math.round(a.getBoundingClientRect().top)-8:window.innerHeight-60;
+};
+const WIN_DEF={
+  railwin:()=>{
+    const tren=vungTren();
+    const w=Math.round(Math.max(250,Math.min(356,window.innerWidth*.30)));
+    const h=Math.round(Math.max(190,Math.min(560,(vungDuoi()-tren)*.92)));
+    return {x:window.innerWidth-w-16,y:tren,w,h};
+  },
+  logwin:()=>{
+    const w=Math.round(Math.max(260,Math.min(420,window.innerWidth*.34)));
+    const h=Math.round(Math.max(150,Math.min(300,window.innerHeight*.38)));
+    return {x:14,y:Math.max(vungTren(),vungDuoi()-h),w,h};
+  },
+};
+/**
+ * Co ba thanh ngang cho vừa ĐÚNG MỘT HÀNG.
+ *
+ * Đo thật chứ không cắt theo breakpoint. Bề ngang một thanh cần là bao nhiêu
+ * thì phụ thuộc số nút đang hiện (ván online giấu bớt), độ dài chữ, và cả
+ * cỡ chữ mặc định của trình duyệt — không ghim trước được bằng một con số
+ * `max-width`. Màn 14" của chủ dự án là ví dụ: nhãn nút gãy làm hai dòng nên
+ * thanh cao gấp đôi, mà ba bậc breakpoint đặt trước đó đều trượt.
+ *
+ * Cách đo: tạm bỏ `flex-wrap` cho thanh tràn ra, đọc `scrollWidth` — đó là bề
+ * ngang thật cần cho một hàng — rồi đặt `zoom` theo tỉ lệ còn thiếu.
+ *
+ * Nhưng **tính một phát là không đủ**: `scrollWidth` làm tròn về số nguyên nên
+ * tỉ lệ ra vừa khớp, mà vừa khớp thì chỉ lệch nửa pixel là gãy hàng. Đo thử ở
+ * 1000px: tỉ lệ ra .948 mà thanh vẫn cao 60px, tức vẫn hai hàng. Nên sau khi
+ * đặt zoom phải **kiểm lại chiều cao**, còn gãy thì hạ thêm — so với chiều
+ * cao một hàng đo được lúc `nowrap`, nhân với chính hệ số zoom đang đặt.
+ *
+ * `zoom` an toàn ở đây (khác `.float`): ba thanh này không ai kéo thả, còn
+ * vungTren()/vungDuoi() đọc getBoundingClientRect() nên nhận đúng cỡ đã co.
+ */
+const ZOOM_SAN=.62;          // co hơn nữa thì chữ nhỏ tới mức không đọc được
+/* Khung nhìn "chuẩn" — cỡ mà mọi con số px trong file này được chọn cho. */
+const UI_W=1500, UI_H=860;
+/**
+ * Hệ số giao diện, áp cho MỌI thứ đệm chữ: ba thanh ngang, thân cửa sổ nổi,
+ * thân bảng. Liên tục, không nhảy bậc.
+ *
+ * Trần là 1: to hơn bản thiết kế thì chữ bắt đầu nhảy ra khỏi ô. Sàn là
+ * ZOOM_SAN: nhỏ hơn nữa là không đọc nổi.
+ *
+ * `UI_TAY` để người chơi chỉnh tay, **nhớ theo MÁY** chứ không theo ván: cùng
+ * một phòng có người ngồi màn 14" người ngồi 27". Phải cho chỉnh tay vì
+ * trình duyệt **không nói được màn to bao nhiêu inch**: `innerWidth` chỉ là số
+ * CSS px, mà một CSS px trên 27" 1080p to gấp đôi trên 14" retina phóng 200%.
+ * Tự động chỉ đoán được tới đó.
+ */
+let UI_HS=1;                 // hệ số đang áp; JS chia toạ độ cho nó trước khi ghi
+let UI_TAY=0;
+try{ UI_TAY=+(localStorage.getItem("ctp-ui")||0)||0; }catch(_){}
+/** Điện thoại: hẹp (dựng) **hoặc** thấp (nằm ngang). Cùng mốc với @media.
+    Thiếu vế `innerHeight` là xoay ngang mất sạch phần tối ưu — 844×390 thì
+    `innerWidth` là 844, không dưới 760. */
+const dtHep=()=>typeof window!=="undefined"
+  &&(window.innerWidth<=760||window.innerHeight<=520);
+function heSoMan(){
+  if(UI_TAY) return UI_TAY;
+  if(typeof window==="undefined") return 1;
+  /* Điện thoại: **đừng co thêm**. Công thức theo tỉ lệ khung nhìn sẽ ra ~0,26
+     trên màn 390px — chữ nhỏ tới mức không đọc nổi, mà ngón tay thì không
+     bấm trúng. CSS ở khối @media đã lo bố cục rồi; ở đây giữ nguyên cỡ. */
+  if(dtHep()) return 1;
+  return Math.max(ZOOM_SAN,Math.min(1,
+    Math.min(window.innerWidth/UI_W, window.innerHeight/UI_H)));
+}
+function datHeSoTay(v){
+  UI_TAY=+v||0;
+  try{ UI_TAY?localStorage.setItem("ctp-ui",String(UI_TAY)):localStorage.removeItem("ctp-ui"); }catch(_){}
+  dauThanh="";                 // ép đo lại
+  coThanhNgang(); renderAll();
+}
+let dauThanh="";
+function coThanhNgang(){
+  if(typeof document.querySelector!=="function") return;
+  const bar=[".masthead",".tape",".actionbar"]
+    .map(x=>document.querySelector(x)).filter(e=>e&&e.style);
+  if(!bar.length) return;
+  // Chưa có gì đổi thì đừng ép trình duyệt tính lại bố cục — renderBar() gọi
+  // hàm này rất nhiều lần một lượt.
+  const nen=heSoMan();
+  const dau=window.innerWidth+"|"+nen.toFixed(3)+"|"+bar.map(e=>(e.textContent||"").length).join(",");
+  if(dau===dauThanh) return;
+  // Mọi thứ đệm chữ đi theo cùng một hệ số
+  UI_HS=nen;
+  document.documentElement.style.setProperty("--ui",nen.toFixed(3));
+  /* Điện thoại: thanh trên **cuộn ngang** (CSS lo), không bóp zoom cho vừa.
+     Bóp cho 12 nút vừa màn 390px là ra cỡ chữ không đọc được. Dọn `zoom` cũ
+     phòng khi vừa xoay từ ngang sang dọc. */
+  if(dtHep()){
+    for(const el of bar) el.style.zoom="";
+    dauThanh=dau;
+    return;
+  }
+  let doDuoc=true;
+  for(const el of bar){
+    el.style.zoom=""; el.style.flexWrap="nowrap";
+    const can=el.scrollWidth, co=el.clientWidth, caoMotHang=el.offsetHeight;
+    el.style.flexWrap="";
+    if(!(can>0&&co>0&&caoMotHang>0)){ doDuoc=false; continue; }
+    // Nền là hệ số màn hình. Cỡ đó mà thanh vẫn tràn thì vòng dưới hạ tiếp.
+    let z=Math.max(ZOOM_SAN,Math.min(nen,co/can));
+    for(let k=0;k<12;k++){
+      el.style.zoom=z>=1?"":z.toFixed(3);
+      if(z<=ZOOM_SAN) break;
+      // còn cao hơn một hàng là vẫn đang gãy -> hạ tiếp
+      if(el.getBoundingClientRect().height<=caoMotHang*Math.min(1,z)+2) break;
+      z=Math.max(ZOOM_SAN,z-.03);
+    }
+  }
+  // Đo hụt (bố cục chưa dựng xong, hoặc DOM giả của harness) thì đừng ghi dấu,
+  // để lần gọi sau còn đo lại.
+  if(doDuoc) dauThanh=dau;
+}
+/**
+ * Cỡ nhỏ nhất một cửa sổ nổi được phép thu về. **Đi theo `--ui`**: ruột cửa
+ * sổ đang co theo hệ số đó, nên khung cũng phải được hẹp theo. Ghim 260px
+ * cứng thì ở `--ui .62` người chơi thu hết cỡ vẫn thấy nó rộng ngoác — đúng
+ * lỗi chủ dự án báo: "thu nhỏ hết mức rồi vẫn dài ngang".
+ * 260×150 là cỡ ở `--ui = 1`, tức không đổi gì trên màn rộng.
+ */
+const winMin=()=>({w:Math.round(260*(UI_HS||1)), h:Math.round(150*(UI_HS||1))});
 function winPlace(id){
   const w=$(id), st=WIN[id];
   if(!w||!st||w.hidden===true) return;
-  st.w=Math.max(260,Math.min(window.innerWidth-12,st.w));
-  st.h=Math.max(150,Math.min(window.innerHeight-12,st.h));
+  /* Điện thoại: cửa sổ là tấm trượt đáy, CSS đã ghim bằng !important.
+     Xóa px đã đặt để lúc xoay về ngang không còn số cũ bám lại. */
+  if(dtHep()){
+    w.style.left=w.style.top=w.style.width=w.style.height="";
+    return;
+  }
+  const min=winMin();
+  st.w=Math.max(min.w,Math.min(window.innerWidth-12,st.w));
+  st.h=Math.max(min.h,Math.min(window.innerHeight-12,st.h));
   st.x=Math.max(6,Math.min(window.innerWidth-st.w-6,st.x));
   st.y=Math.max(6,Math.min(window.innerHeight-st.h-6,st.y));
-  w.style.left=st.x+"px"; w.style.top=st.y+"px";
-  w.style.width=st.w+"px"; w.style.height=st.h+"px";
+  /* WIN giữ px của KHUNG NHÌN (cùng hệ với clientX lúc kéo và với innerWidth
+     lúc kẹp). Còn `.float` đang zoom nên `left:Lpx` hiện ra ở `L×ui` — chia
+     lại ở đây là xong, không phải sửa chỗ nào khác. */
+  const z=UI_HS||1;
+  w.style.left=(st.x/z)+"px"; w.style.top=(st.y/z)+"px";
+  w.style.width=(st.w/z)+"px"; w.style.height=(st.h/z)+"px";
 }
 function winShow(id,on){
   const w=$(id); if(!w) return;
@@ -4480,6 +5950,7 @@ function winBind(id,hid){
   let mode=0,ax=0,ay=0;
   const st=()=>WIN[id]||(WIN[id]=WIN_DEF[id]());
   h.onpointerdown=e=>{
+    if(dtHep()) return;              // tấm trượt đáy: không kéo đi đâu được
     if(e.target.closest&&e.target.closest("button")) return;
     const s=st(); mode=1; ax=e.clientX-s.x; ay=e.clientY-s.y;
     h.classList.add("dragging");
@@ -4493,7 +5964,6 @@ function winBind(id,hid){
   h.onpointerup=stopH; h.onpointercancel=stopH;
   // Tay nắm co giãn: mỗi cái biết nó kéo cạnh nào qua data-dx / data-dy.
   // Kéo cạnh TRÁI thì vừa đổi bề ngang vừa dời x, sao cho cạnh phải đứng yên.
-  const MINW=260, MINH=150;
   for(const rz of document.querySelectorAll('[data-rz="'+id+'"]')){
     const kx=+(rz.dataset.dx||0), ky=+(rz.dataset.dy||0);
     let g=null;
@@ -4506,6 +5976,9 @@ function winBind(id,hid){
     rz.onpointermove=e=>{
       if(mode!==2||!g) return;
       const s=st(), dx=e.clientX-g.px, dy=e.clientY-g.py;
+      // Tính lại mỗi lần kéo chứ không chốt lúc nối sự kiện: `--ui` đổi khi
+      // người chơi chỉnh cỡ hoặc đổi cỡ cửa sổ trình duyệt.
+      const MINW=winMin().w, MINH=winMin().h;
       if(kx>0) s.w=Math.max(MINW,g.w+dx);
       else if(kx<0){ s.w=Math.max(MINW,g.w-dx); s.x=g.x+g.w-s.w; }
       if(ky>0) s.h=Math.max(MINH,g.h+dy);
@@ -4527,9 +6000,17 @@ $("btnLog").onclick=()=>{
   if(on){ logSeen=S.log.length; $("btnLog").classList.remove("dot"); drawLedger(); }
 };
 $("logClose").onclick=()=>winShow("logwin",false);
+/* Trình duyệt chặn mọi tiếng tới khi người chơi bấm một cái. Bắt đúng cú bấm
+   đầu tiên để nhạc nền (nếu đang bật) khởi động, rồi gỡ listener ra luôn. */
+if(typeof window!=="undefined"&&typeof document.addEventListener==="function"){
+  const moAm=()=>{ SFX.moLai(); document.removeEventListener("pointerdown",moAm); };
+  document.addEventListener("pointerdown",moAm);
+  // nạp danh sách bài trong public/nhac/. Bản artifact không có server — hàm tự bỏ qua.
+  SFX.napNhac();
+}
 // typeof: bộ test nạp file này với DOM giả, không có window
 if(typeof window!=="undefined") window.addEventListener("resize",()=>{
-  winPlace("railwin"); winPlace("logwin");
+  coThanhNgang(); winPlace("railwin"); winPlace("logwin");
 });
 function setDice(n){
   if(DICE===n||S.busy) return;
@@ -4550,8 +6031,27 @@ $("nRounds").value=String(LIMIT);
 $("nRounds").onchange=e=>{
   if(MODE==="online"||S.busy){ e.target.value=String(S.limit||0); return; }
   LIMIT=Math.max(0,+e.target.value||0);
-  closeModal(); newGame(); B3.rebuildPawns(); renderAll();
+  closeModal(); newLocalGame();
 };
+/* Nhãn gồm cả nhạc: liếc một cái là biết máy này đang nghe gì, khỏi mở bảng. */
+function veNutTieng(){
+  const t=[];
+  if(!SFX.tat) t.push("tiếng");
+  if(SFX.nhac) t.push("nhạc");
+  $("btnSound").textContent="Âm thanh: "+(t.length?t.join(" + "):"tắt");
+  coThanhNgang();
+}
+$("btnSound").onclick=openSound;
+veNutTieng();
+$("tuHetLuot").value=String(TU_HET||0);
+$("tuHetLuot").onchange=e=>{
+  TU_HET=Math.max(0,+e.target.value||0);
+  try{ TU_HET?localStorage.setItem("ctp-tu-het",String(TU_HET))
+             :localStorage.removeItem("ctp-tu-het"); }catch(_){}
+  dungDemLuot(); renderAll();
+};
+$("uiSize").value=String(UI_TAY||0);
+$("uiSize").onchange=e=>datHeSoTay(e.target.value);
 $("nPlayers").value=String(NPLAYERS);
 $("nPlayers").onchange=e=>{
   // Ván online: số người lấy theo số ghế, đổi ở đây là dựng lại ván bot và
@@ -4559,7 +6059,7 @@ $("nPlayers").onchange=e=>{
   if(MODE==="online"){ e.target.value=String(S.players.length); return; }
   if(S.busy){ e.target.value=String(S.players.length); return; }
   NPLAYERS=Math.max(2,Math.min(8,+e.target.value||3));
-  closeModal(); newGame(); B3.rebuildPawns(); renderAll();
+  closeModal(); newLocalGame();
 };
 $("dice1").onclick=()=>setDice(1);
 $("dice2").onclick=()=>setDice(2);
@@ -4582,11 +6082,18 @@ document.addEventListener("keydown",e=>{
   e.preventDefault();
   takeTurn();
 });
-// mở sẵn Bảng theo dõi. typeof: bộ test nạp file này không có window.
-if(typeof window!=="undefined") winShow("railwin",true);
+/* Mở sẵn Bảng theo dõi — nhưng chỉ khi còn chỗ. Khung nhìn quá nhỏ thì nó
+   che gần hết bàn cờ ngay từ giây đầu, mà người chơi chưa kịp biết nó là cái
+   kéo đi được. Nút *Hiện bảng* ở thanh trên luôn mở lại được.
+   typeof: bộ test nạp file này không có window. */
+/* Điện thoại luôn rơi vào nhánh "không mở sẵn": tấm trượt đáy che nửa màn,
+   mở sẵn là người chơi thấy ngay một bảng số chứ không thấy bàn cờ. */
+if(typeof window!=="undefined")
+  winShow("railwin", window.innerWidth>=1000 && window.innerHeight>=560);
 newGame();      // dựng state trước — B3 cần S.players để tạo quân cờ
 B3.init();
 renderAll();
+kickBotMoMan();
 // Dò mạng ở chế độ nền: không chặn lần vẽ đầu. use() có thể mất 60s mới trả null.
 (async()=>{
   const r=await NET.init();

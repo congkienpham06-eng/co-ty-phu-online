@@ -127,10 +127,22 @@ function makeEnv(uid, name) {
       : t === "span" ? spanEl() : mk("tmp")),
     getElementById: id => (els[id] = els[id] || mk(id)),
     addEventListener(){}, removeEventListener(){},
+  // Trình duyệt thật luôn có document.querySelector. WIN_DEF đo mép hai thanh
+    // ngang qua đây để cửa sổ nổi không đè lên chúng — trả về thẻ có
+    // getBoundingClientRect dùng được chứ đừng trả proxy, kẻo ra NaN.
+      querySelector: sel => {
+      const bar = (top, bottom) => ({ getBoundingClientRect: () => ({
+        left: 0, right: 1400, top, bottom, width: 1400, height: bottom - top }) });
+      if (sel === ".tape") return bar(48, 96);
+      if (sel === ".actionbar") return bar(820, 880);
+      return null;
+    },
     querySelectorAll: () => [], activeElement: null,
     fonts: { ready: { then(){} } },
   };
   const win = { innerWidth: 1400, innerHeight: 900, devicePixelRatio: 1,
+    // harness này tự gọi takeTurn()/nextTurn() — xem kickBotMoMan()
+    tuLaiLuot: true,
     addEventListener(){}, removeEventListener(){} };
   return { doc, win, els, uid, name };
 }
@@ -149,7 +161,9 @@ module.exports={
   get lobbyHtml(){return document.getElementById("lobby").innerHTML},
   setPick:(c,h,n)=>{pick={color:c,shape:h,name:n}},
   takeTurn, nextTurn, renderBar, B3, newMatch, amHost,
-  auction, aucSan, aucHan, get auc(){return S.auc},
+  auction, aucSan, aucHan, get auc(){return S.auc}, BOARD,
+  get turnDriver(){return turnDriver}, set turnDriver(v){turnDriver=v},
+  get appliedSeq(){return appliedSeq}, pushState,
   get hint(){return document.getElementById("hint").innerHTML},
 };`;
 function makeClient(store, uid, name) {
@@ -485,6 +499,81 @@ setTimeout(() => { console.log("  !! TEST TREO - co phep kiem cho click ma khong
     if (A.S.players[0].pos !== 7)
       throw new Error("dời quân qua tham chiếu cũ mà state vẫn ở ô " +
         A.S.players[0].pos + " — quân sẽ chạy rồi về chỗ cũ");
+  });
+
+  /* Máy đang tính lượt là chủ của S. Gói từ ngoài vào giữa lượt bao giờ
+     cũng là ảnh CŨ hơn, thay cả S là nuốt mất những gì vừa làm trong lượt.
+     Đã gặp thật khi chơi online: bốc thẻ "đi tới Thái Nguyên" mà quân đứng
+     yên ở ô Cơ Hội, quyền xây không có, hết lượt vẫn ở đó, vòng sau tung
+     xuất phát từ ô cũ.
+
+     Phép kiểm bật cờ `turnDriver` thủ công chứ không gọi `takeTurn()`:
+     harness này để `requestAnimationFrame` là hàm rỗng nên `roll3d()` treo mãi
+     không bao giờ xong (cùng lý do `sim_dice.cjs` phải tách ra khỏi
+     `sim3d.cjs`). Phần `takeTurn()` bật/tắt cờ là cái bọc try/finally ba dòng. */
+  await T("máy đang tính lượt thì ảnh cũ không đè lên được", async () => {
+    A.S.auc = null; A.S.busy = false; A.S.phase = "roll";
+    A.S.cur = 0; A.S.oi = A.S.order.indexOf(0);
+    A.S.players[0].pos = 5;
+    A.pushState();
+    await tick(250);
+    if (B.S.players[0].pos !== 5)
+      throw new Error("B chưa nhận ảnh đầu (B thấy ô " + B.S.players[0].pos + ")");
+
+    // A đang tính lượt và đã đi tới ô 11 — chưa đẩy
+    A.turnDriver = true;
+    A.S.players[0].pos = 11;
+    A.S.buildAt = 11;
+
+    // B đẩy ẢNH CŨ lên (B vẫn tướng A ở ô 5)
+    B.pushState();
+    await tick(300);
+
+    if (A.S.players[0].pos !== 11 || A.S.buildAt !== 11)
+      throw new Error("ảnh cũ đè lên máy đang tính lượt: quân bật về ô " +
+        A.S.players[0].pos + ", buildAt=" + A.S.buildAt);
+
+    // nhưng cờ chỉ che ĐÚNG lúc đang tính lượt: hết lượt thì phải nhận lại
+    A.turnDriver = false;
+    B.S.players[1].cash = 1234;
+    B.pushState();
+    await tick(300);
+    if (A.S.players[1].cash !== 1234)
+      throw new Error("hết lượt rồi mà A vẫn không nhận state của ai — cờ chặn quá rộng");
+  });
+
+  /* Đẩy bị từ chối thì phải MỞ KHÓA để nhận lại state của server.
+     `pushState()` đoán trước `appliedSeq = pushSeq` để khỏi áp lại gói của chính
+     mình. Nhưng khi server từ chối (403 "chưa đến lượt bạn"), con số đoán đó
+     thành cái khóa tự đóng: đúng gói mang số ấy của server bị bỏ qua, và hai
+     máy lệch nhau vĩnh viễn. Gặp thật lúc chơi thử hai máy: một bên chạy tới
+     vòng 4 trong khi bên kia đứng ở vòng 2, không bên nào báo lỗi gì.
+
+     `true` (bản artifact ghi thẳng vào db, không trả seq) là THÀNH CÔNG —
+     phải giữ nguyên số vừa đoán, đừng mở khóa nhầm. */
+  await T("đẩy bị từ chối thì mở khóa để nhận lại state của server", async () => {
+    const day = A.NET.push;
+    try {
+      A.NET.push = () => Promise.resolve(false);        // server từ chối
+      A.pushState();
+      await tick(120);
+      if (A.appliedSeq !== -1)
+        throw new Error("bị từ chối mà vẫn giữ appliedSeq=" + A.appliedSeq +
+          " — gói đúng số đó của server sẽ bị bỏ qua");
+
+      A.NET.push = () => Promise.resolve(true);          // bản artifact: thành công
+      A.pushState();
+      const doan = A.appliedSeq;
+      await tick(120);
+      if (A.appliedSeq !== doan)
+        throw new Error("đẩy thành công (true) mà lại mở khóa: " + doan + " -> " + A.appliedSeq);
+
+      A.NET.push = () => Promise.resolve({ ok: true, seq: 99 });   // bản server
+      A.pushState();
+      await tick(120);
+      if (A.appliedSeq !== 99)
+        throw new Error("không nhận seq thật từ server: " + A.appliedSeq);
+    } finally { A.NET.push = day; }
   });
 
   await T("Bảng theo dõi là cửa sổ nổi, mở sẵn và bật tắt được", () => {

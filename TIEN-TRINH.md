@@ -55,6 +55,25 @@ node server.js
 
 Mở `http://localhost:3000`. Thử nhiều người: mở thêm tab ẩn danh.
 
+**Hoặc bấm đúp `CHOI-CO-TY-PHU.bat`** ở thư mục gốc — nó làm cả ba việc: bật máy
+chủ, mở đường hầm Cloudflare, rồi in ra link và chép sẵn vào clipboard. Đóng cửa
+sổ là tắt sạch cả hai tiến trình. Không mở được đường hầm (hay gặp nhất là
+Cloudflare trả **429** vì mở quá nhiều lần trong thời gian ngắn) thì nó tự rơi
+về chế độ trong nhà, in ra `http://<IP máy>:3000` cho mấy máy cùng wifi.
+
+> File `.bat` chỉ là vỏ bọc, việc thật nằm trong `tools/chay.ps1`. Lý do:
+> batch xử lý chuỗi quá yếu — bắt URL trong log cloudflared bằng `findstr` rồi
+> nhét vào biến là một mớ `for /f` dễ vỡ, còn `for /f "tokens=14"` để lấy IPv4
+> từ `ipconfig` thì **phụ thuộc ngôn ngữ Windows**, máy tiếng Anh với tiếng Việt
+> ra số cột khác nhau. PowerShell có regex và `Get-NetIPAddress`.
+>
+> **File `.bat` BUỘC phải dùng xuống dòng CRLF.** Lưu bằng LF thì Windows không
+> chạy được **và không báo lỗi gì cả** — cửa sổ nháy một cái rồi tắt. Đã mắc.
+>
+> `cloudflared` in link ra **stderr**, không phải stdout. Bắt nhầm luồng là chờ
+> mãi không thấy link trong khi đường hầm vẫn chạy ngon.
+
+
 Cho bạn bè khác nhà vào (`cloudflared` đã cài sẵn), mở **cửa sổ thứ hai**:
 
 ```
@@ -109,6 +128,23 @@ nhau**, trước đây dùng chung một cờ.
 **Lãi suất theo hạng tín dụng** (đòn bẩy = tổng nợ ÷ tài sản thanh lý):
 AAA <20% → 6% · A 20–40% → 9% · B 40–60% → 13% · C >60% → 18%.
 Suy thoái +4%, tăng trưởng −2%.
+
+**Margin call chỉ siết SAU khi đã trả xong nợ**, không siết giữa phiên huy động
+vốn. Để ý hai con số trên bảng: thế chấp thu **50%** giá đất, mà hạn mức vay
+cũng đúng **50%** giá đất chưa thế chấp. Hai số bằng nhau nên thế chấp vừa cộng
+vào tiền mặt bao nhiêu thì hạn mức tụt đúng bấy nhiêu — ai đã vay chạm trần
+(tức đúng người đang buộc phải thế chấp để có tiền trả) bị `marginCall()` siết
+lại đúng bằng số vừa thu, **tiền mặt không nhúc nhích**. Bán công trình cũng
+net 0 (thu 50% vốn xây, hạn mức tụt 50% vốn xây); bán gấp chỉ còn net 5% giá
+đất. Người thật bấm Thế chấp mà nút *Trả* vẫn mờ; bot thì quay 40 lượt trong
+`botRaise()` bán sạch gia sản rồi phá sản vì một món nợ 200$ trong khi còn
+2.500$ tài sản. Cách sửa: cờ `RAISING` (ngoài `S`, là trạng thái nhất thời của
+máy) bật trong `demand()` suốt phiên huy động vốn, `marginCall()` thấy cờ thì
+đứng yên; `demand()` gọi lại một lần sau `settle()` hoặc sau khi hoãn nợ. Test
+`ui.mjs` khóa lại chỗ này — bỏ cờ là đỏ ngay.
+
+> Đừng "sửa" bằng cách hạ `limitRatio`: nó đổi cả cân bằng vay mượn từ đầu ván,
+> trong khi lỗi chỉ nằm ở **thời điểm** siết.
 
 **Tung tiếp khi ra đôi**: người thật thì **dừng lại**, giữ pha `roll` để tự bấm
 xúc xắc tung tiếp — kịp xây/bán ở ô vừa dừng trước khi đi tiếp. Số lần đã tung
@@ -260,6 +296,39 @@ bot nâng giá, người thật bị hỏi **lần thứ hai** mà test chỉ b�
 cho bot trắng tay là xong. (b) `mayPush` xét state **đang lưu**, nên muốn kiểm
 "người ngoài cuộc bị chặn" phải dựng state mà người kia nắm **cả hai** vai.
 
+**GIẢI THỂ — rút khỏi ván giữa đường.** Nút ở cuối bảng *Quản lý tài sản*. Ván
+60–150 vòng thì có người phải đi là chuyện thường, mà bỏ đi lặng lẽ thì đất của
+họ **khóa cứng tới hết ván**: không ai mua, không ai xây, kinh tế chết một góc.
+
+Khác phá sản đúng ba chỗ, mỗi chỗ một lý do:
+
+| | Phá sản | Giải thể |
+|---|---|---|
+| Giá thanh lý | 55% (bán gấp) | **70%** (bán chủ động — rút có kế hoạch, không bị siết) |
+| Đất sau đó | đóng băng 1 vòng | **không đóng băng**, về như ban đầu, lên sàn ngay |
+| Thứ tự trả | ① NH → ② kẻ kết liễu → ③ chủ nợ | ① NH → ② chủ nợ (**không có kẻ kết liễu** — không ai hạ ai) |
+
+**Tiền còn lại sau khi trả hết thì BIẾN MẤT cùng người chơi, không chia cho ai.**
+Chia là mở đường tiếp tay: hai người bắt tay, một người dồn đất cho người kia
+rồi giải thể để bơm nốt tiền mặt sang. Test khóa đúng chỗ này bằng cách đo
+**tổng tiền mặt cả bàn** trước/sau.
+
+Luật chia cho chủ nợ (lớn trước, đồng hạng chia theo tỷ lệ) tách ra thành
+`payCreditors()` dùng chung với `bankrupt()` — cùng một luật, chỉ khác con số
+bậc in ra nhật ký.
+
+**Và cái bẫy đã mắc một lần với phá sản thì mắc lại y nguyên ở đây:** người vừa
+rút không bấm được *Kết thúc lượt* (`myMove()` chặn người đã chết) mà người khác
+chưa tới lượt để bấm hộ — **ván đứng im vĩnh viễn**. Nên `giaiThe()` tự gọi
+`nextTurn()` khi `S.cur` đang là người ấy.
+
+Chỉ bấm được **trong lượt của mình**: server chỉ nhận cú đẩy của người đang đến
+lượt, cho bấm ngoài lượt là thấy đổi trên máy mình rồi bị state kế ghi đè. Ngoài
+lượt thì nút **mờ kèm lý do** theo đúng luật của bảng. Có bảng hỏi lại bày đúng
+con số của `giaiTheSo()` — hàm đó là nguồn duy nhất, `giaiThe()` cũng gọi nó, kẻo
+hứa một đằng trả một nẻo. Cờ `p.quit` để bảng theo dõi ghi *giải thể* chứ không
+phải *phá sản*.
+
 **Phá sản**: thanh lý hết rồi trả theo thứ tự ① Ngân hàng → ② Kẻ kết liễu →
 ③ Chủ nợ lớn đến bé. Đất người phá sản bị phá dỡ công trình và **đóng băng 1 vòng**.
 
@@ -312,6 +381,539 @@ hơn**. Mốc gợi ý trong sảnh chờ lấy từ số này.
 - **Đồng bộ kiểu đẩy cả bàn cờ.** Ai đến lượt thì tính trọn lượt trên máy mình
   (dùng nguyên engine, kể cả các bảng chọn vay/bán/thế chấp) rồi đẩy state 2–6 KB.
   Giữ được toàn bộ engine đã test. Đổi lại là tin client.
+- **BỎ HẲN NHẠC TỰ SINH.** Ba bài Web Audio (*Dạo phố / Chợ Tết / Nhịp nhàng*)
+  đã xoá theo yêu cầu — lần đầu bị chê *"nghe sợ ma, sêm sêm nhau"*, viết lại cho
+  có giai điệu rồi vẫn bị bỏ khi đã có thư viện nhạc thật. Nhạc tự sinh không đấu
+  lại nhạc người viết, **đừng thêm lại**.
+
+  > Đổi lại: bản artifact một-file **không còn nhạc nền nào** — nó không có
+  > server để đọc thư mục. Bảng *Âm thanh* tự biết: không có bài nào thì chỉ
+  > đường bỏ nhạc vào, thay vì bày công tắc bật rồi không phát gì.
+  >
+  > Lúc cắt khối nhạc tự sinh tôi **xoá nhầm luôn `tep` / `dsTep` / `batTep` /
+  > `baiKhac` / `lapMotBai`** — chúng nằm chung khối. Trang nổ `dsTep is not
+  > defined` ngay khi mở bảng. Bốn bộ test vẫn xanh vì harness không có DOM thật
+  > để mở bảng — chỉ trình duyệt mới bắt được.
+
+- **DANH SÁCH VÀI TRĂM BÀI: BỐC NẮM, ĐỪNG BẮT TÌM.** Tìm theo tên là vô dụng khi
+  có 450 bài — không ai nhớ nổi tên. Mặc định bày **20 bài bốc ngẫu nhiên**, có
+  nút *Bốc 20 bài khác* và *Xem tất cả*. Mấy bài trong `public/nhac/` **luôn đứng
+  đầu**, không bỏ vào bông bốc: chúng chỉ có vài cái, lẫn vào 450 bài kia là cầm
+  chắc không bao giờ thấy lại.
+
+  > Nắm đang bày giữ ngoài `draw()` (`nhacBay`), bằng không mỗi lần vẽ lại bảng
+  > — bấm nút, kéo thanh âm lượng — là danh sách nhảy loạn.
+
+- **ĐUỔI NGƯỜI KHỎI SẢNH.** Chủ phòng (`seats[0]`) thấy nút *Đuổi* ở mọi ghế trừ
+  ghế mình. Máy chủ kiểm lại cả hai điều đó chứ không tin giao diện: người thường
+  đuổi → **403**, chủ phòng tự đuổi mình → **400** (*"muốn ra thì bấm Rời ghế"* —
+  tự đuổi là ghế 0 sang tay người khác giữa chừng).
+
+  > Bản artifact ghi thẳng vào db nên không có ai kiểm quyền hộ: `kickSeat()`
+  > **đọc ghế trước rồi mới xoá**, và chỉ xoá khi `uid` còn khớp. Giữa lúc bấm,
+  > người đó có thể đã tự rời và người khác vào đúng ghế ấy — xoá mù là đuổi
+  > nhầm người vô can.
+
+- **MỜI XÂY KHI VỀ ĐẤT CỦA MÌNH.** Trước chỉ ghi một dòng nhật ký rồi thôi, mà
+  quyền xây **mất ngay khi hết lượt** — mất lượt vì không ai nhắc là ấm ức thật.
+  Giờ mở bảng kiểu *aside* (bàn cờ phía sau vẫn xoay được) với tiền thuê trước và
+  sau khi xây. Chỉ mời người thật, và chỉ trên máy của chính họ.
+
+  > Nút *Xây* kiểm lại `canBuild` chứ không tin `disabled`, và **nói ra khi không
+  > xây được** thay vì im lặng — bấm mà không có gì xảy ra là kiểu hỏng khó chịu
+  > nhất. Gặp khi lượt đã trôi qua trong lúc bảng còn mở.
+
+- **TỰ KẾT THÚC LƯỢT.** Chọn 10/20/30/60 giây ở thanh trên, nhớ theo máy. Đồng hồ
+  đếm ngược hiện ngay trên nút (*Kết thúc lượt (9)*). Ba điều phải giữ, đã đo
+  từng cái:
+  - **chỉ đếm ở máy của chính người đến lượt** — máy khác cũng đếm rồi đẩy là hai
+    máy cùng chuyển lượt;
+  - **đang mở bảng thì dừng đếm** — đang cân nhắc mua đất mà bị cướp lượt thì tức
+    hơn là chờ. Đóng bảng thì đếm lại từ đầu;
+  - chỉ đếm ở pha `acted`; pha `roll` là chưa tung, tự bỏ lượt là vô lý.
+
+- **NÚT CHƯA BẤM ĐƯỢC THÌ MỜ KÈM LÝ DO, KHÔNG BIẾN MẤT.** Bảng *Quản lý tài sản*
+  trước đây dựng nút bằng điều kiện "được phép thì mới in ra", nên hai cảnh rất
+  hay gặp lại trông như game hỏng:
+
+  | Cảnh | Người chơi thấy |
+  |---|---|
+  | Vừa thế chấp để trả nợ → hết tiền mặt | Ô đã thế chấp **không có nút nào cả**, mà dòng mô tả vẫn hứa *"chỉ giải chấp được"* |
+  | Ô đất có công trình | **Không có** *Thế chấp* lẫn *Bán*, không một chữ giải thích — trong khi ô bên cạnh chưa xây thì lại có |
+
+  Nút vắng mặt thì không phân biệt được **"không được phép"** với **"game quên
+  làm"**. Giờ nút vẫn in ra, `disabled`, và lý do nói bằng **chữ trong dòng mô
+  tả** chứ không chỉ nằm trong `title` — không ai rê chuột vào từng nút mờ để hỏi
+  vì sao. Hai câu mới: *"còn công trình — bán công trình trước mới thế chấp / bán
+  đất được"* và *"thiếu 77$ nữa mới giải chấp được"* (có luôn con số còn thiếu).
+
+  Luật cũ **không đổi**: đất đang thế chấp vẫn chỉ có đúng nút *Giải chấp*, không
+  *Bán* / *Đấu giá* — phép kiểm cũ khoá chỗ đó vẫn xanh.
+
+  > Dấu vết còn sót trong chính bộ test: phép kiểm *"đất đang thế chấp chỉ còn nút
+  > Giải chấp"* có dòng `p.cash=3000; // đủ tiền, để nút Giải chấp chắc chắn hiện`.
+  > Người viết đã biết nút biến mất khi thiếu tiền và **đi vòng qua nó** thay vì
+  > coi đó là lỗi. Test đi vòng qua một hành vi lạ thì hành vi lạ đó sống rất lâu.
+
+  Và chốt cửa ở handler `data-rd` chứ không tin mỗi `disabled`: thiếu tiền hoặc ô
+  không còn thế chấp thì thoát sớm, khỏi trừ tiền thành âm.
+
+- **ĐẨY BỊ TỪ CHỐI THÌ PHẢI MỞ KHÓA ĐỂ NHẬN LẠI STATE.** Tìm ra lúc chơi thử
+  thật hai máy: một bên chạy tới **vòng 4** trong khi bên kia đứng ở **vòng 2**,
+  khác nhau cả thị trường, cả vị trí quân, cả tiền — **không bên nào báo lỗi gì**.
+
+  `pushState()` đoán trước `appliedSeq = pushSeq` để khỏi áp lại gói của chính
+  mình. Khi server **từ chối** (403 *"chưa đến lượt bạn"* — máy này đang giữ
+  state đã rẽ khỏi state chung), con số đoán đó thành **cái khóa tự đóng**: đúng
+  gói mang số ấy của server bị `applyRoom()` bỏ qua, và hai máy lệch nhau vĩnh
+  viễn. Giờ đẩy hỏng thì `appliedSeq = -1` — server là trọng tài, máy nào sai thì
+  máy đó chịu, nhận lại bản của server ở gói tới.
+
+  > Phân biệt cho đúng: `false` là **từ chối**; `true` là bản artifact ghi thẳng
+  > vào db (không trả seq) — đó là **thành công**, phải giữ nguyên số vừa đoán,
+  > mở khóa nhầm ở đó là mỗi cú đẩy lại tự áp lại state của chính mình.
+
+  Đo lại bằng hai tab thật: A đẩy khi chưa đến lượt → `lastError` báo, `appliedSeq`
+  về −1; B đi một lượt → A nhận gói mới, giá trị bịa bị xóa, hai máy khớp từng
+  con số (vị trí, vòng, turnNo, tiền).
+
+- **MÁY Ở XA CŨNG PHẢI NGHE VÀ THẤY THẺ BÀI.** `drawCard()` chỉ chạy trên máy
+  đang tính lượt, nên trước đây người ngồi xem chỉ được **một dòng chữ** ở thanh
+  dưới — đúng kiểu "chỉ đứa mở server mới thấy hoạt ảnh". Giờ `renderNotice()`
+  so chữ ký lá thẻ với `noticeSeen`, mới thì phát `SFX.rutThe()` và gọi
+  `B3.xemThe()`.
+
+  `xemThe()` khác `drawCard + waitCard` ở chỗ **không chờ bấm**: tự cất sau 1,8s.
+  Chờ bấm thì người ngồi xem bị lá thẻ của người khác chắn tầm nhìn cho tới khi
+  họ tự đóng. Máy tự bốc thì đánh dấu `noticeSeen` ngay lúc đặt `S.notice`, nên
+  không diễn lại lần hai khi `cardBusy` tắt.
+
+  Đo hai tab: máy ngồi xem gọi `xemThe` **1 lần**, lá thẻ 3D hiện rồi tự cất,
+  `btnManage` vẫn bấm được suốt — không bị chặn.
+
+- **ÂM THANH TỰ TỔNG HỢP, KHÔNG TẢI FILE.** Tiếng quân đi, rút thẻ, cất thẻ, đổ
+  xúc xắc — tất cả dựng bằng Web Audio ngay trong trang. Hai lý do, cả hai là
+  bài học của chính dự án này:
+  - bản artifact là **một file HTML duy nhất**, không có chỗ đặt `.mp3`;
+  - lấy từ CDN thì đúng vào cái bẫy đã dính với three.js — máy nào bị chặn là
+    mất tiếng, mà chẳng có dấu hiệu gì để đoán ra.
+
+  Công thức đều là **nhiễu trắng qua bộ lọc dải + vài hình sin**, không có mẫu
+  ghi âm nào: bước chân = một hạt nhiễu 1,8 kHz cộng hình sin 160 Hz tắt nhanh;
+  xúc xắc = 11 hạt nhiễu 2,6–4,4 kHz thưa dần rồi chốt bằng hai tiếng rơi;
+  rút thẻ = một dải lọc chạy 700 → 3400 Hz (giấy miết), cất thẻ thì chạy ngược
+  và khẽ hơn.
+
+  > `AudioContext` phải dựng **sau một cú bấm của người chơi** — trình duyệt
+  > chặn tiếng tự phát. Nên dựng lười ở lần gọi đầu, và `resume()` mỗi lần phát.
+  > Lượt bot chạy trước khi người chơi kịp bấm gì thì **đành im**, không nổ:
+  > `san()` trả `null` và mọi hàm thoát sớm.
+  >
+  > Cùng cơ chế đó làm harness im lặng mà không cần sửa gì: node không có
+  > `AudioContext` nên `ctx()` trả `null`. Bốn bộ test vẫn xanh nguyên.
+
+  **Giọng đọc đến lượt** dùng Web Speech có sẵn: `speechSynthesis` + giọng
+  `vi-*` nếu máy có cài (máy thử có *Microsoft An — Vietnamese*), không có thì
+  để trình duyệt tự chọn, không có giọng nào thì im chứ không nổ.
+
+  > `getVoices()` hay trả mảng **rỗng** ở lần gọi đầu — danh sách nạp bất đồng
+  > bộ rồi bắn `voiceschanged`. Chốt giọng một lần lúc dựng là hỏng trên đúng
+  > những máy nạp chậm, nên phải nghe sự kiện đó.
+  >
+  > `renderTurnBar()` chạy rất nhiều lần mỗi lượt, không có dấu `luotDaNoi` thì
+  > giọng chồng lên nhau liên tục. Dấu ghép `turnNo + cur` vì **ra đôi** giữ
+  > nguyên `cur` mà `turnNo` không tăng — đọc một lần là đủ.
+
+  **NHẠC THẬT: bỏ file vào `public/nhac/`.** Nhạc tự sinh bị chê đúng — *"ba quả
+  nghe sợ ma, còn sêm sêm nhau"*. Sai ba chỗ: toàn hợp âm ngân dài **không có
+  giai điệu** (pad trôi lơ lửng là âm thanh phim kinh dị), hợp âm có quãng thứ
+  và quãng 7, và cả ba cùng một tiếng cùng một kiểu đệm.
+
+  Nên mở đường cho nhạc thật: chép file vào **`public/nhac/` hoặc `music/`**
+  (ngang hàng `server.js`) là xong — `/api/nhac`
+  đọc thư mục mỗi lần hỏi (thêm bài chỉ cần tải lại trang, khỏi khởi động lại
+  server), tên file thành tên bài. Nhận `.mp3 .ogg .m4a .wav .webm .flac`.
+  Bài từ thư mục **đứng trước** nhạc tự sinh trong danh sách.
+
+  > Dùng thẳng `new Audio()` chứ không qua Web Audio: tự buộc phát dần nên bài
+  > 4 MB không phải tải xong mới nghe được. Đổi lại là nó **không nằm trong
+  > DOM**, không dò bằng `querySelector` được — nên có getter `SFX.dangPhat`
+  > để kiểm tra từ ngoài.
+  >
+  > Nhạc YouTube/Spotify có bản quyền, tải về nhét vào game là vi phạm kể cả khi
+  > không bán. Ghi chú trong `public/nhac/` liệt kê nguồn dùng được
+  > (YouTube Audio Library, Incompetech, Free Music Archive, Pixabay, OpenGameArt).
+  > Ba bài đang có là từ YouTube Audio Library và Kevin MacLeod.
+  >
+  > Chỉ bản chạy server mới đọc được thư mục này; bản artifact một-file vẫn chỉ
+  > có nhạc tự sinh — nên **không bỏ** phần tự sinh đi.
+
+  **Chịu được cả thư mục vài trăm bài.** Đo với **403 bài**: `/api/nhac` trả
+  44 KB trong 11 ms — tầng server không phải lo. Nhưng **bảng chọn thì vỡ**:
+  in hết ra là thân bảng cao **21.585 px, tức 37 màn hình**, cuộn mỏi tay không
+  tới nơi. Giờ có ô tìm, chỉ hiện **tối đa 12 bài** khớp (bài đang phát luôn
+  đứng đầu), và đếm "còn N bài nữa". Sau khi sửa: **1.340 px — 2,3 màn**.
+
+  > Ô tìm phải **tự trả lại tiêu điểm** sau mỗi lần vẽ lại bảng, kèm vị trí con
+  > trỏ. Không làm thì gõ được đúng một chữ rồi mất tiêu điểm.
+  >
+  > Với vài trăm bài thì `loop=true` là tra tấn, nên mặc định **hết bài nhảy
+  > sang bài khác** (`onended`), có nút đổi sang lặp một bài. Còn đúng một bài
+  > thì vẫn lặp — không còn lựa chọn nào khác.
+
+  **Hai thư mục chứ không một**, vì chủ dự án bỏ 449 bài (1,6 GB) vào `music/`
+  trước khi hỏi. Bắt chép sang `public/nhac/` là nhân đôi 1,6 GB cho không —
+  nên `/api/nhac` đọc cả hai.
+
+  > **Không lược bài trùng tên.** Bản đầu lọc trùng cho "gọn" — sai: hai file
+  > cùng tên rất hay là **hai bản thu khác nhau** (live, cover, remix), lược đi
+  > là ăn mất bài của người ta mà họ không biết. Giờ giữ hết, trùng tên thì máy
+  > chủ gắn kèm `thuMuc` để bảng hiện `public/nhac/` hay `music/` mà phân biệt.
+  > Kiểm bằng một file trùng tên thật: danh sách 452 → **453**, cả hai cùng
+  > hiện, mỗi dòng gắn đúng thư mục.
+
+  > `music/` nằm **ngoài** `public/` nên `serveStatic()` không với tới: phải có
+  > nhánh `/music/` riêng, và nhánh đó phải tự chặn đi ngược ra ngoài thư mục
+  > (`file.startsWith(goc)`) y như `serveStatic` — thiếu là hở đường đọc mọi file
+  > trên máy. Đã kiểm: `/music/..%2F..%2Fserver.js` trả **404**, `.txt` cũng 404
+  > (chỉ cho đúng mấy đuôi nhạc).
+
+  Đo với thư viện thật 449 bài: `/api/nhac` trả **452 bài trong 15 ms**; tên có
+  dấu ngoặc `( Angel - Yoonmirae.mp3` và tên tiếng Hàn `비투비 (BTOB` đều tải
+  được (HTTP 200, ~4 MB mỗi bài).
+
+  Thư mục nhạc bị chặn trong `.gitignore` (trừ file hướng dẫn): vài GB mà commit
+  là repo phình vĩnh viễn, xoá đi phải viết lại toàn bộ lịch sử.
+
+  **Nhạc tự sinh viết lại** cho đỡ u ám: giọng trưởng, có **giai điệu** thật
+  (`giai[]` — thứ bản đầu thiếu hẳn), mỗi bài một tiếng và một nhịp riêng.
+  *Dạo phố* (132 bpm, square, vòng I–V–vi–IV), *Chợ Tết* (116 bpm, ngũ cung đô),
+  *Nhịp nhàng* (92 bpm, sine, rải hợp âm). Nốt giai điệu **nảy và tắt nhanh** —
+  một nốt ngân dài là không khí lơ lửng, một chuỗi nốt ngắn mới là giai điệu.
+
+  **Nhạc nền cũng tự sinh**, ba vòng lặp: *Thong thả* (70 bpm, chỉ pad + bè
+  trầm), *Phố thị* (104 bpm, thêm nhịp gõ), *Căng thẳng* (96 bpm, hợp âm thứ).
+  Lịch phát theo kiểu **nhìn trước**: mỗi 60ms xem có nhịp nào rơi vào 0,35s sắp
+  tới thì đặt lịch trước cho nó. Đặt thẳng trong `setInterval` thì nhịp lệch theo
+  độ trễ của trình duyệt, nghe vấp rõ.
+
+  Nút **Âm thanh** ở thanh trên mở một bảng: ba công tắc (tiếng động / giọng đọc
+  / nhạc nền) và danh sách nhạc — **danh sách chỉ hiện khi nhạc đang bật**, tắt
+  rồi mà còn bày thì người chơi tưởng bấm vào là nghe được. Tất cả nhớ trong
+  `localStorage` **theo máy**, nên cùng một phòng mỗi người nghe một bài khác
+  nhau hoặc tắt hẳn, không ảnh hưởng ai.
+
+  **BIÊN ĐỘ: `to` phải đặt cao hơn trực giác nhiều.** Bản đầu đặt `to` quanh
+  0,05–0,12 vì tưởng đó là biên độ ra. Không phải: lọc dải chỉ giữ lại một dải
+  hẹp của nhiễu trắng nên biên độ ra thấp hơn `to` cỡ **10–20 lần**. Đo bằng
+  `OfflineAudioContext` (dựng lại đúng công thức rồi render, đọc đỉnh):
+
+  | | Bản đầu | Sau khi cân |
+  |---|---|---|
+  | bước chân | −25,1 dBFS | −8,5 |
+  | một hạt xúc xắc | −30,4 | (cả chùm) −4,3 |
+  | rút thẻ | −35,0 | −6,7 |
+
+  Nhạc mp3 thường ở **−14 dBFS**, nên tiếng động khẽ hơn nhạc 10–20 lần —
+  người chơi phải mở gần hết cỡ cả game lẫn máy mới nghe thấy, đúng như báo.
+
+  > Tăng biên độ thì phải thêm **bộ giới hạn** sau `tiengGain`: một cú tung xúc
+  > xắc là 13 hạt chồng nhau, cộng lại dễ vượt 1 và vỡ tiếng. Ngưỡng −8 dB, tỉ
+  > lệ 12:1, bắt trong 3 ms — chỉ ép khi chồng nhau, tiếng lẻ đi qua nguyên vẹn.
+  >
+  > Và phải cân **từng tiếng một**, không nhân chung một hệ số: lần đầu tăng
+  > đồng loạt thì bước chân vẫn khẽ hơn xúc xắc 11 dB. Giờ cả năm tiếng nằm
+  > trong khoảng −8,5 đến −4,3.
+
+  Mặc định `volTieng` lên **0,85** (trước 0,7).
+
+  **Âm lượng riêng cho từng loại**, cũng nhớ theo máy: tiếng động và nhạc mỗi
+  loại đi qua một nút chỉnh âm riêng (`tiengGain`, `nhacGain`) nên chỉnh một chỗ
+  là cả nhóm theo; giọng đọc thì đặt thẳng `utterance.volume`. Mặc định nhạc
+  (45%) nhỏ hơn tiếng động (70%) — để bằng nhau thì nhạc át mất tiếng xúc xắc.
+
+  > Thanh trượt **chỉ hiện khi loại đó đang bật**, cùng lý do với danh sách nhạc.
+  > Và kéo thì **không dựng lại bảng** — dựng lại là mất tiêu điểm chuột giữa cú
+  > kéo, thanh nhảy về đầu. Thả tay mới phát thử một tiếng để nghe to nhỏ thế nào.
+  >
+  > `nhacGain` làm hai việc: fade vào/ra lúc bật tắt **và** giữ âm lượng. Nên
+  > fade phải ramp tới `volNhac` chứ không phải tới `1`, bằng không bật nhạc lên
+  > là âm lượng tự nhảy về tối đa.
+
+  Đo: *Thong thả* 6 nốt / 3s, *Phố thị* 11 nốt + 6 tiếng gõ / 3s, tắt nhạc →
+  **0 nút nào được tạo** trong 2,5s. Giọng đọc ra đúng 3 câu cho 3 lượt dù
+  `renderTurnBar()` bị gọi nhiều lần; tắt giọng → **0 câu**. Kéo ba thanh về
+  30/20/55% thì API, `localStorage` và nhãn trên màn khớp nhau, và câu đọc ra
+  mang đúng `volume: 0.55`.
+
+  Đo trong trình duyệt thật (không nghe được thì đếm số nút âm thanh được lên
+  lịch, bằng cách gài đếm vào `createBufferSource`/`createOscillator`): một lượt
+  tung **6** sinh ra **19 nguồn nhiễu + 6 dao động** = 13 tiếng xúc xắc + 6 bước
+  chân, đúng bằng số ô quân đi. Bấm tắt tiếng → **0 nút nào được tạo**.
+
+  Và đo trên **máy ở xa** trong ván online hai tab: máy không tính lượt nghe được
+  **24 nguồn + 11 dao động** cho cú tung 6+5=11 — tức 13 tiếng xúc xắc + **11
+  bước chân**, khớp từng bước với máy bên kia. Hoạt ảnh quân đi và xúc xắc lăn ở
+  máy xa đi qua `sync()` → `walkTo()` → `hop()` và `syncDice()` → `roll3d()`,
+  vốn đã có sẵn; chỉ thẻ bài là thiếu, xem mục trên.
+
+- **ĐIỆN THOẠI — ưu tiên NẰM NGANG.** Chủ dự án chốt: chơi khi xoay ngang, dựng
+  thì kệ.
+
+  **Nguyên nhân gốc là thiếu `<meta name="viewport">`.** Không có nó, điện thoại
+  giả định trang rộng **980px** rồi thu cả trang nhỏ lại cho vừa: chữ bé tí, nút
+  trôi ra ngoài màn, cuộn được cả hai chiều nên "lệch bên này bên nọ". Thiếu suốt
+  dự án vì chưa ai mở bằng điện thoại. Thêm kèm `viewport-fit=cover` +
+  `env(safe-area-inset-*)` để tai thỏ không che mất nút ở mép.
+
+  > **Điện thoại nằm ngang là màn THẤP (844×390), không phải màn HẸP.** Mốc
+  > `max-width:760px` không chạm tới nó — phải là
+  > `@media (max-width:760px),(max-height:520px)`. Cũng vậy với `dtHep()` bên JS:
+  > thiếu vế `innerHeight` là xoay ngang mất sạch phần tối ưu.
+
+  Màn ngang **thừa bề ngang, thiếu chiều cao** — ngược hẳn màn dọc, nên xử lý
+  khác hẳn:
+
+  | | Dọc | Ngang |
+  |---|---|---|
+  | cửa sổ nổi | tấm trượt đáy | **cột bên phải** (ăn vào chỗ đang thừa) |
+  | bảng | phủ hết màn | dạt phải |
+  | ba thanh ngang | bình thường | bóp hết cỡ, cuộn ngang |
+  | góc nhìn `ph` | .62 (từ trên xuống) | **1.05** (nghiêng, bàn dẹt theo khung) |
+  | khoảng cách `r` | 31 | **27** (lại gần, bàn to hơn) |
+
+  **FOV 42° của THREE là góc DỌC**, góc ngang = góc dọc × aspect. Trên khung dọc
+  (aspect 0,68) góc ngang chỉ còn ~29° nên bàn cờ bị cắt cụt hai bên. `resize()`
+  nới góc dọc để **giữ nguyên bề ngang nhìn thấy**, chặn 76° kẻo méo phối cảnh.
+
+  > Ba con số camera **đo bằng mắt**, không tính ra được: `ph 1.12 + r 25` → bàn
+  > to nhưng dẹt quá, trống mảng trên; thêm `tz −1.6` → hàng dưới bị thanh nút
+  > che; `ph 1.05 + r 27` → vừa khung. Chụp lại mà xem, đừng chỉnh mò.
+  >
+  > Và phải **xoá khối `@media ... max-height:500px` cũ**: nó còn
+  > `.float{height:min(76vh,320px)!important}`, đè lên `height:auto` của khối
+  > mới nên cột bên phải chỉ cao 294px thay vì hết màn. Hai khối CSS cùng nhắm
+  > một cảnh là bẫy — gộp làm một.
+
+  Đo ở khung **840×387** (iframe, vì cửa sổ Chrome bị OS ghim cỡ — media query
+  trong iframe dùng kích thước iframe nên mô phỏng đúng): ba thanh 44+39+45, bàn
+  cờ 841×260, cột theo dõi 330×387 **cao hết màn**, bảng 420×355 dạt phải,
+  **không tràn** (ép cuộn 500px thì `scrollX` vẫn 0).
+
+  **CHẠM HAI NGÓN để phóng to / thu nhỏ bàn cờ.** Máy tính có con lăn chuột,
+  điện thoại thì không — trước đây chỉ xoay được chứ không zoom được, chủ dự án
+  báo đúng chỗ này. Giữ sổ các ngón đang chạm (`Map` theo `pointerId`): một ngón
+  là xoay như cũ, hai ngón là zoom theo tỉ lệ khoảng cách giữa chúng.
+
+  > Ba chỗ phải xử lý, thiếu cái nào cũng hỏng:
+  > · ngón thứ hai chạm xuống thì **bỏ dở cú xoay đang làm**, bằng không bàn cờ
+  >   vừa xoay vừa zoom loạn;
+  > · nhấc một trong hai ngón thì **không tính là cú bấm** — không thì chụm hai
+  >   ngón trên con xúc xắc là tung mất lượt;
+  > · `touch-action:none` trên `#stage` (vốn đã có) chặn trình duyệt tự phóng cả
+  >   trang.
+  >
+  > Thêm nút **+ / −** cạnh mấy nút xoay làm đường lui: cử chỉ hai ngón có thể
+  > bị hệ điều hành nuốt (đa nhiệm trên iPad chẳng hạn), mà không có con lăn
+  > chuột để thay thế.
+
+  Đo bằng sự kiện pointer giả: xòe ra `r` 33 → **17** (lại gần), chụm vào →
+  **56,67** (ra xa); một ngón kéo ngang thì `th` đổi mà `r` **giữ nguyên** —
+  xoay không lẫn với zoom. Getter `B3.gocNhin` thêm để kiểm được từ ngoài.
+
+- **CO THEO MÀN HÌNH.** Bàn cờ là thứ phải to nhất; mọi thứ khác là viền. Trên 27"
+  thì thừa chỗ nên không ai để ý, nhưng 14" thì viền ăn hết. Đo thật ở khung nhìn
+  **823×464** (14" ở độ phân giải cao, Windows phóng 150% — `devicePixelRatio 3.5`):
+
+  | | Trước | Sau |
+  |---|---|---|
+  | Cửa sổ *Bảng theo dõi* | 356×452 — **43% bề ngang, 97% chiều cao** | 260×285, và **không tự mở** ở cỡ này |
+  | *Nhật ký sổ sách* | 420×300 | 280×164 |
+  | Bàn cờ (`#stage`) | 294px cao | **đủ khung, thấy trọn bàn** |
+
+  Ba tầng:
+  1. **`--ui` — một hệ số duy nhất, LIÊN TỤC, do JS đặt.** Áp cho mọi thứ đệm
+     chữ: ba thanh ngang, thân cửa sổ nổi, thân bảng.
+
+     `--ui = clamp(.62, min(w/1500, h/860), 1)`. Khung nhìn "chuẩn" 1500×860 là
+     cỡ mà mọi con số px trong file được chọn cho. **Trần là 1** — to hơn bản
+     thiết kế thì chữ bắt đầu nhảy ra khỏi ô.
+
+     > **Đã sai hai lần ở đây, chép lại để khỏi quay vào vết cũ:**
+     >
+     > · **Bậc breakpoint `max-width`** — mọi con số đều là *đoán cỡ màn người
+     >   chơi*, và đoán trượt: màn 14" của chủ dự án rơi đúng khe giữa hai bậc
+     >   nên không bậc nào chạm tới.
+     >
+     > · **Chỉ co khi tràn hàng** — `coThanhNgang()` bản đầu lấy tỉ lệ
+     >   `clientWidth/scrollWidth`, nên *vừa khít là để nguyên cỡ gốc*. Hệ quả:
+     >   trên 14" nó chỉ chữa được tật gãy hàng chứ chữ không nhỏ đi, còn kéo
+     >   sang 27" thì về zoom 1 = đúng cỡ thiết kế, tức **"to như trên 14"**.
+     >   Không co giãn gì cả. Giờ hệ số màn hình là **nền**, còn phép đo tràn
+     >   hàng chỉ hạ *thêm* từ nền đó xuống.
+
+     Dùng `zoom` chứ không sửa từng cỡ chữ: một dòng co đều cả chữ, đệm, viền,
+     khoảng cách — sửa tay trăm chỗ thì kiểu gì cũng rơi vài chỗ thành lệch nhau.
+
+     **Áp cho TOÀN BỘ phần vỏ, không chừa cái nào:**
+
+     ```css
+     .float,.modal,#tip,#turnbar,#cardbar,
+     .stage-hud,.stage-cam,.stage-pan,#lobby{zoom:var(--ui)}
+     ```
+
+     > `#lobby` là `position:fixed;inset:0`. Trong hệ toạ độ đã zoom thì khung
+     > nhìn rộng `innerWidth/--ui`, `inset:0` trải hết chỗ đó rồi nhân lại với
+     > `--ui` — vẫn phủ **đúng** khung nhìn. Đo lại: `823×464` tại `0,0`, khớp
+     > `innerWidth×innerHeight`. Thẻ sảnh `620px → 384px` ở `--ui .62`.
+
+     > Bản đầu chỉ zoom `.float-b` và `.m-b` (phần ruột), vì ba thứ `.float`,
+     > `.modal` dạng *aside* và `#tip` đều được JS đặt `left/top/width` bằng px —
+     > zoom lên cái khung là toạ độ kéo thả lệch đúng bằng hệ số. **Né cho an
+     > toàn hoá ra là bỏ dở**: đầu trang cửa sổ nổi, chip *VÒNG*, dòng *kéo để
+     > xoay*, cụm nút di chuyển bàn cờ, thanh *đến lượt ai* — tất cả vẫn to
+     > nguyên, đúng như chủ dự án chỉ ra.
+     >
+     > Cách giải đúng mà rẻ: **`WIN`/`asidePos` vẫn giữ px của KHUNG NHÌN** (cùng
+     > hệ với `clientX` lúc kéo và `innerWidth` lúc kẹp), chỉ **chia cho `--ui`
+     > đúng lúc ghi vào `style`**. Ba chỗ ghi, ba phép chia, không đụng gì tới
+     > phần tính toán. Đo lại bằng sự kiện pointer giả ở `--ui .62`: kéo cửa sổ
+     > lệch **0,0**; kéo tay nắm góc ra 60×50 thì khung to thêm **đúng 60×50**.
+     >
+     > `#tip` còn phải đổi `offsetWidth` → `getBoundingClientRect().width`:
+     > `offsetWidth` không đảm bảo trả cỡ *thấy được* của phần tử đang zoom, mà
+     > chỗ đó cần so với khung bàn cờ.
+
+     **Cỡ nhỏ nhất của cửa sổ nổi cũng phải đi theo `--ui`.** Ghim `260×150`
+     cứng thì ở `--ui .62` người chơi thu hết cỡ vẫn thấy *"dài ngang"* — ruột
+     đã co 62% mà khung vẫn không được phép hẹp hơn 260px. Giờ là
+     `260×150 × --ui`, tức **161×93** ở `.62` và **không đổi** ở `1`. Ngưỡng
+     tính lại mỗi lần kéo chứ không chốt lúc nối sự kiện, vì `--ui` đổi khi
+     người chơi chỉnh ô *Cỡ* hoặc đổi cỡ cửa sổ trình duyệt.
+
+     Tay nắm co giãn cũng phải to lên (`9px → 13px`, góc `20 → 24`): chúng nằm
+     trong `.float` nên **co theo `--ui`** — 9px ở `.62` chỉ còn 5,6px thật,
+     không ai bấm trúng. Hai cạnh bên và cạnh dưới trước đây không có dấu gì,
+     giờ sáng lên khi rê chuột vào và có `title` nói rõ kéo được.
+
+     `.modal` thêm `max-height:calc((100vh - 32px)/var(--ui))`: `100vh` bên trong
+     một phần tử đang zoom cũng bị nhân theo, không chia lại thì bảng chỉ còn cao
+     được `--ui` phần khung nhìn.
+
+     **Và phải cho chỉnh tay.** Trình duyệt **không nói được màn to bao nhiêu
+     inch**: `innerWidth` chỉ là số CSS px, mà một CSS px trên 27" 1080p to gấp
+     đôi trên 14" retina phóng 200%. Tự động chỉ đoán được tới đó. Nên có ô
+     **Cỡ** ở thanh trên: *Tự động / 100% / 90% / 80% / 70%*, nhớ trong
+     `localStorage` **theo máy** chứ không theo ván — cùng một phòng có người
+     ngồi 14" người ngồi 27".
+
+     > **Chỉ zoom PHẦN RUỘT** (`.float-b`, `.m-b`). `.float` và bảng dạng *aside*
+     > đều được JS đặt `left/top/width` bằng px; `zoom` lên cái khung là toạ độ kéo
+     > thả lệch đúng bằng hệ số — kéo một cái là cửa sổ nhảy.
+
+  2. **Màn thấp** (`max-height:760px` và `620px`) bóp ba thanh ngang. `#stage` là
+     `flex:1 1 auto` nên bóp viền bao nhiêu, bàn cờ nở ra bấy nhiêu. Ở bậc 620px
+     giấu luôn dòng gợi ý trong `.actionbar`: `flex-wrap` đẩy nó xuống dòng hai là
+     thanh đó cao thêm ~26px, mà câu đó đọc một lần là thuộc.
+
+  3. **Ba thanh ngang TỰ ĐO rồi tự co** — `coThanhNgang()`. Hai bậc `--ui` ở trên
+     vẫn là **đoán**: bề ngang một thanh cần bao nhiêu thì tuỳ số nút đang hiện
+     (ván online giấu bớt), độ dài chữ, và cỡ chữ mặc định của trình duyệt —
+     không ghim trước được bằng một con số `max-width`. Màn 14" của chủ dự án là
+     bằng chứng: **nhãn nút gãy làm hai dòng** (*"Hiện bảng"* thành hai hàng) nên
+     thanh cao gấp đôi, mà cả ba bậc breakpoint đặt trước đó đều trượt.
+
+     Cách đo: tạm bỏ `flex-wrap` cho thanh tràn ra, đọc `scrollWidth` — đó là bề
+     ngang thật cần cho một hàng — rồi đặt `zoom` theo tỉ lệ còn thiếu.
+
+     > Hai cái bẫy, cả hai đều **chỉ lộ ra khi đo trong trình duyệt thật**:
+     >
+     > · **Thiếu `white-space:nowrap` thì không đo được gì.** Mục flex co lại cho
+     >   vừa khung thay vì tràn ra, nên `scrollWidth` luôn đúng bằng `clientWidth`
+     >   và tỉ lệ luôn ra 1. Có `nowrap` thì bề rộng tối thiểu của một nút đúng
+     >   bằng nhãn của nó, thanh mới tràn thật. `.hint` cố ý để ngoài: đó là câu
+     >   dài, phải cho xuống dòng.
+     >
+     > · **Tính một phát là không đủ.** `scrollWidth` làm tròn về số nguyên nên
+     >   tỉ lệ ra *vừa khớp*, mà vừa khớp thì lệch nửa pixel là gãy hàng. Đo ở
+     >   1000px: tỉ lệ ra `.948` mà thanh vẫn cao **60px** — vẫn hai hàng. Nên sau
+     >   khi đặt zoom phải **kiểm lại chiều cao**, còn gãy thì hạ thêm 3% một
+     >   nhịp, tối đa 12 nhịp, sàn `.62` (dưới nữa thì chữ không đọc nổi).
+
+     Đo lại sau khi sửa, ở khung nhìn 823×464 — bậc thang liền và đơn điệu:
+
+     | Bề ngang | zoom | Cao |
+     |---|---|---|
+     | ≥ 1100px | 1 | 40px |
+     | 1000px | .923 | 37px |
+     | 823px | .755 | **30px** |
+     | 700px | .637 | 26px |
+     | 600px | .62 (sàn) | 40px — chịu gãy hai hàng, đổi lại chữ còn đọc được |
+
+     Ba thanh cộng lại **171px → 111px**, bàn cờ **294px → 353px**.
+
+     Gọi ở cuối `renderBar()` và lúc đổi cỡ cửa sổ, có **dấu** (`innerWidth` +
+     độ dài chữ của ba thanh) để bỏ qua khi chưa có gì đổi — `renderBar()` chạy
+     rất nhiều lần một lượt, mà mỗi lần đo là ép trình duyệt tính lại bố cục.
+     Đo hụt (bố cục chưa dựng xong, hoặc DOM giả của harness) thì **không ghi
+     dấu**, để lần gọi sau còn đo lại.
+
+  4. **`WIN_DEF` theo tỉ lệ khung nhìn**, không ghim `356×560`. Chặn trên giữ
+     nguyên số cũ nên **màn to giữ nguyên cỡ**: tính lại ở 2560×1330 thì `w`, `h`,
+     `x` của cả hai cửa sổ ra **đúng** giá trị cũ.
+
+     Riêng `y` có đổi, và đó là **sửa chứ không phải đổi**: mép trên/dưới giờ
+     **đo từ DOM** (`.tape`, `.actionbar`) chứ không ghim `64px`. `.float` là
+     `z-index:30` còn `.masthead` là `8`, nên cửa sổ nổi nằm đè lên thanh nút.
+     Ở 2560×1330: `railwin.y` 64 → **106** (64px là đang đè lên thanh tape),
+     `logwin.y` 970 → **949** (lùi lên khỏi `.actionbar`). Màn hẹp thì thanh nút
+     xuống hai dòng và bị che mất nửa chữ — thấy tận mắt lúc chụp màn, sửa xong
+     chụp lại mới hết.
+
+- **MÁY ĐANG TÍNH LƯỢT LÀ CHỦ CỦA `S`.** Lỗi nặng nhất gặp khi chơi online thật:
+  bốc thẻ *"Đi thẳng tới Thái Nguyên"*, nhưng quân **đứng yên ở ô Cơ Hội**, không
+  có quyền xây, bấm *Kết thúc lượt* vẫn ở đó, vòng sau tung xuất phát từ ô cũ —
+  nguyên cái hiệu lực của lá thẻ bị nuốt.
+
+  Cơ chế: `pushState()` **đoán** số `seq` nó sắp được cấp
+  (`pushSeq = roomDoc.seq + 1`) rồi ghi luôn `appliedSeq = pushSeq` để khỏi áp
+  lại gói của chính mình. Đoán đó đúng ở **bản artifact** (ghi thẳng vào db nên
+  `seq` lưu đúng số mình ghi) nhưng **sai ở bản server**: `/api/state` tự cấp
+  `r.seq = r.seq + 1` và **bỏ hẳn `seq` client gửi lên**. Một lượt có nhiều cú
+  đẩy (sau khi tung, trong `step()`, lúc bốc thẻ, lúc hết lượt) cách nhau cạnh
+  hoạt ảnh ~1s. Đẩy hai lần trước khi ghé đầu tiên về là server đã ở `N+2` mà
+  client vẫn tưởng `N+1` → đợt ghé sau bị coi là *"của người khác"* →
+  `S = doc.snap` **đè ảnh cũ của chính mình lên state mới**, cuốn sạch mọi thứ
+  vừa làm trong lượt.
+
+  Sửa ở hai lớp:
+  - `turnDriver` — cùng ý với `aucDriver` đã có, nhưng cho cả lượt đi: máy đang
+    tính lượt thì `applyRoom()` **không thay `S`**. Bật/tắt bằng `try/finally`
+    bọc quanh `takeTurn()`, **không** đặt trong `endTurnPhase()`: `takeTurn()` nổ
+    giữa đường là cờ treo mãi, máy đó thành điểm chết không nhận state của ai nữa.
+  - `pushState()` nhận lại **`seq` thật** từ phản hồi của server (`post()` giờ trả
+    nguyên gói JSON thay vì `true`) nên không phải đoán nữa.
+
+  Phép kiểm trong `sim_net.cjs` khoá cả hai chiều: ảnh cũ **không** đè được khi
+  đang tính lượt, mà hết lượt thì **phải** nhận lại state của người khác — chặn
+  quá rộng cũng là lỗi. Nó bật cờ thủ công chứ không gọi `takeTurn()`, vì harness
+  đó để `requestAnimationFrame` là hàm rỗng nên `roll3d()` treo mãi (cùng lý do
+  `sim_dice.cjs` phải tách khỏi `sim3d.cjs`).
+
+- **three.js lấy từ chính server, không qua CDN.** Triệu chứng: cùng một phòng mà
+  **máy này có hoạt ảnh, máy kia không** — quân cờ nhảy thẳng sang ô mới, xúc xắc
+  không lăn. Chẳng liên quan máy khỏe hay yếu: `src/ty-phu-don-bay.html` nạp
+  three.js từ `cdnjs.cloudflare.com` (bản artifact buộc phải vậy, không có chỗ để
+  file). CDN bị chặn — mạng trường, DNS lọc, chặn quảng cáo — là
+  `typeof THREE === "undefined"` → `B3.ready = false` → mất sạch hoạt ảnh. Giờ
+  `mkclient.py` đổi thẻ script sang `three.min.js` và file đó nằm trong `public/`
+  (copy từ `tools/three.min.js`, **đúng r128** như URL đang ghim — kiểm bằng
+  `THREE.REVISION`). Cùng gốc với trang nên trang mở được là nó chắc chắn tải.
+
+  > Máy nào mất hoạt ảnh sẽ có **dải chữ ngay trên bàn cờ**: *"Không tải được thư
+  > viện 3D"* hoặc *"Không khởi tạo được WebGL"*. Thấy dải thứ hai thì là
+  > tăng tốc phần cứng đang tắt trong Chrome, không phải chuyện CDN.
+
 - **Bảng đang CHỜ QUYẾT ĐỊNH không được để bảng khác ghi đè.** Bảng mua đất
   (và huy động vốn) mở kiểu `"aside"`: nền trong suốt và `pointer-events:none`
   để còn xoay/soi được bàn cờ phía sau — nên **bấm ra ngoài xuyên thẳng xuống
@@ -367,6 +969,30 @@ hơn**. Mốc gợi ý trong sảnh chờ lấy từ số này.
   `nextTurn()` đi theo dãy đó và tăng số vòng khi `oi` quay về 0. Đổi này làm
   **đỏ hai phép kiểm cũ** vốn ngầm giả định "ai vào trước thì đi trước" — đã
   sửa để hỏi `S.cur` thay vì đoán.
+
+  Đổi này còn kéo theo một lỗi nằm im khá lâu: **bốc ra bot đi đầu thì bàn cờ
+  đứng im vĩnh viễn**. Chỗ duy nhất tự gọi `takeTurn()` cho bot là dòng cuối
+  `nextTurn()`, mà ván vừa dựng thì chưa ai gọi `nextTurn()` lần nào; còn
+  `renderBar()` chỉ bật xúc xắc khi `S.cur===myId` nên người thật cũng không
+  bấm thay được. Không nút nào cứu được ngoài *Game mới*, rồi lại 2/3 khả năng
+  treo tiếp (3 người, 2 bot). Chế độ *Với bot* là nơi gặp nhiều nhất vì ở đó
+  lúc nào cũng có bot.
+
+  Sửa bằng `kickBotMoMan()` — "cú đá mở màn", hẹn `takeTurn()` sau 520ms đúng
+  nhịp của `nextTurn()`. Ba điểm cần nhớ:
+  - Mọi chỗ dựng lại ván chơi-với-bot đi qua **`newLocalGame()`** (gộp
+    `newGame` + `rebuildPawns` + `renderAll` + cú đá) để lần sau không ai quên
+    một call site. Hiện có 4: *Game mới*, chuyển sang chế độ *Với bot*, đổi số
+    vòng, đổi số người.
+  - Ván online thì **chỉ chủ phòng đá** (`botMoMan()` hỏi `amHost()`), kẻo mọi
+    máy cùng chạy lượt của bot rồi đẩy chồng lên nhau.
+  - Cả 4 harness đều **tự lái lượt** nên không được đá: `ui.mjs`/`run.mjs` nạp
+    `sim.mjs` không có `window`, còn `sim3d`/`sim_dice`/`sim_net` dựng `window`
+    giả nên phải tự khai **`window.tuLaiLuot = true`**. Bỏ cờ đó ra là
+    `sim_dice.cjs` đỏ ở phép kiểm "state báo có cú tung mới thì máy này lăn
+    lại" — và chỉ đỏ **2/3 số lần chạy**, đúng xác suất bốc được bot đi đầu,
+    kiểu đỏ rất mất thời gian truy. Phần quyết định tách riêng ra `botMoMan()`
+    để test gọi được mà không cần `window`.
 - **Màu quân lấy theo MÀU ĐÃ CHỌN, không theo số ghế.** Bốn chỗ trong tầng 3D
   từng dùng `TH.p[p.id]` / `TH.p[pr.own]`; ai chọn màu khác mặc định thì quân cờ
   và nhãn chủ đất ra một màu, còn bảng xếp hạng với sảnh chờ (đều dùng `p.cv`)
@@ -603,8 +1229,40 @@ node sim_net.cjs                # 22 — nhiều người, 2 client dùng chung 
 cd .. && node test_srv.cjs      # 18 — server thật đang chạy
 ```
 
-Toàn bộ hiện **xanh** (37 + 240 ván + 28 + 19 + 22 + 18). `build.cjs` phải chạy
+Toàn bộ hiện **xanh** (40 + 240 ván + 28 + 19 + 24 + 18). `build.cjs` phải chạy
 lại mỗi khi sửa file gốc.
+
+**Bảng *Quản lý tài sản* phải tự đẩy state.** Xây / bán / thế chấp / giải chấp
+/ vay / trả nợ trong bảng đó đều đổi state dùng chung, mà các handler chỉ gọi
+`renderAll(); draw();` — **không đẩy**. Ván online thì chỉ máy vừa bấm biết, máy
+kia vẫn thấy đất trống cho tới khi có cú đẩy khác đi kèm (thường là lúc bấm
+*Kết thúc lượt*), và nếu có cú đẩy từ máy khác chen vào trước thì căn nhà vừa
+xây **biến mất cùng với tiền đã trả**. Giờ cả 7 handler đi qua một chỗ
+`xong() = renderAll() + pushLater() + draw()`; `pushLater()` tự là việc không ở
+chế độ chơi-với-bot nên không ảnh hưởng bản một mình.
+
+> Chỗ này **harness chưa kiểm được**: `document.querySelectorAll` của DOM giả
+> trả `[]` nên không bấm được nút trong bảng (các nút ấy tìm bằng
+> `document.querySelectorAll("[data-b]")`). Muốn khoá lại bằng test thì phải cho
+> DOM giả của `sim_net.cjs` một `document.querySelectorAll` đọc được `innerHTML`
+> của modal — phần tử giả đã có hàm đó rồi, chỉ thiếu ở cấp `document`.
+
+**Cái harness không với tới được**: nó không có DOM nên không chứng minh được
+là các call site *có gọi* `newLocalGame()`/`kickBotMoMan()` — `ui.mjs` chỉ kiểm
+được phần quyết định và phần chạy. Chỗ đó phải mở trình duyệt thật mà xem. Cách
+đo nhanh, dán vào console (`S`, `newGame`, `newLocalGame` đều nằm ở scope của
+script nên gọi thẳng được):
+
+```js
+MODE="local";                       // ?room= trong URL sẽ bật chế độ online
+let n=0; while(n++<30){ newLocalGame(); if(S.players[S.cur].bot) break; }
+const ten=S.players[S.cur].name;
+setTimeout(()=>console.log(ten,"mở màn · rollNo",S.rollNo,"· pos",
+  S.players.map(p=>p.pos)), 3500);   // rollNo phải thành 1, quân phải rời ô 0
+```
+
+Thay `newLocalGame()` bằng `newGame(); B3.rebuildPawns(); renderAll();` là dựng
+lại đúng đường cũ: `rollNo` đứng ở 0, cả ba quân ở ô 0, xúc xắc không bấm được.
 
 `sim_dice.cjs` tách riêng khỏi `sim3d.cjs` vì **harness của sim3d cố tình tắt
 `requestAnimationFrame` và để `performance.now()` luôn trả 0** — để vậy thì
@@ -640,6 +1298,14 @@ hoạt ảnh để chắc test bắt được: nó đỏ đúng chỗ.
 **DOM giả của các harness thiếu `document.removeEventListener`** — trình duyệt
 thật luôn có, nên code gỡ listener là đúng mà test đỏ. Đã thêm vào cả bốn harness.
 Cùng loại với bài học dưới đây: test đỏ thì nghi test trước.
+
+**Lần hai, y hệt: thiếu `document.querySelector`.** `WIN_DEF` đo mép hai thanh
+ngang qua `document.querySelector(".tape" / ".actionbar")` để cửa sổ nổi không đè
+lên chúng — ba harness có `window` giả lập tức `TypeError: not a function`.
+Trình duyệt thật luôn có hàm này. Đã thêm vào cả bốn, và **trả về thẻ có
+`getBoundingClientRect` dùng được chứ không trả proxy**: proxy thì
+`Math.round(proxy.bottom)` ra `NaN`, test vẫn xanh mà cửa sổ đặt ở `NaNpx` —
+kiểu hỏng còn khó tìm hơn là đỏ thẳng.
 
 **Và `createElement("span")` của DOM giả phải hoạt động thật.** `esc()` thoát HTML
 bằng cách set `textContent` rồi đọc `innerHTML` của một `<span>`; phần tử giả trả
@@ -679,13 +1345,17 @@ mà vẫn thấy lạ, kiểm lại công thức của test.
 
 ## 7. Việc còn treo
 
-1. **Chưa ai thực sự chơi thử online.** Server pass 16/16 và long-poll xuyên đường
-   hầm, nhưng chưa có hai người thật ngồi hai máy. Đây là việc đầu tiên nên làm.
-2. **Chưa xem được bằng mắt.** Suốt dự án không có browser tools nên mọi thứ hình ảnh
-   đều kiểm bằng toán và bằng số. Những thứ chỉ mắt thấy được: góc camera mặc định,
-   cỡ chữ trên ô khi 8 người, nhà/biệt thự có đè chữ không. Thêm sau khi cho bàn cờ
-   tràn màn hình: cột bảng bên phải che mất phần nào của bàn (có nút *Ẩn bảng*),
-   và xúc xắc rơi ở giữa bàn có đè lên chữ ở mặt nỉ không. Chữ giữa bàn giờ là
+1. ~~**Chưa ai thực sự chơi thử online.**~~ Đã chơi thật, và nó lôi ra hai lỗi mà
+   không phép kiểm nào bắt được: **ảnh cũ đè lên máy đang tính lượt** (xem mục 5)
+   và **CDN three.js bị chặn ở một số máy** nên mất sạch hoạt ảnh. Cả hai đã sửa
+   và đã khoá lại. Bài học: ba thứ chỉ lộ ra khi chơi thật là **độ trễ mạng**,
+   **thứ bị chặn ở máy người khác**, và **nhịp bấm của người thật**.
+2. **Xem được bằng mắt rồi.** Giờ có browser tools: mở thẳng `localhost:3000`,
+   `resize_window`, đo `getBoundingClientRect` và chụp màn. Dùng ngay lần đầu đã
+   thấy lỗi mà mọi phép kiểm đều bỏ qua — xem **Co theo màn hình** ở mục 5.
+
+   Còn lại chưa soi: góc camera mặc định khi 8 người, nhà/biệt thự có đè chữ
+   trên ô không, xúc xắc rơi giữa bàn có đè chữ mặt nỉ không. Chữ giữa bàn giờ là
    "Cờ Tỷ Phú" (cỡ 104px) chứ không còn "Tỷ Phú Đòn Bẩy".
 3. **Trạng thái phòng giữ trong RAM** — server restart là mất ván. Muốn bền thì thêm
    file JSON hoặc SQLite.

@@ -35,6 +35,14 @@ const spanEl=()=>({ _t:"",
 const document={getElementById:()=>mk(),
   createElement:t=>(t==="span"?spanEl():mk()),
   addEventListener(){},removeEventListener(){},
+  querySelector:sel=>{
+    // như trên: trình duyệt thật luôn có hàm này
+    const bar=(top,bottom)=>({getBoundingClientRect:()=>({left:0,right:1400,top,bottom,
+      width:1400,height:bottom-top})});
+    if(sel===".tape") return bar(48,96);
+    if(sel===".actionbar") return bar(820,880);
+    return null;
+  },
   querySelectorAll:()=>[],activeElement:null};
 `;
 fs.writeFileSync("sim.mjs", stub+js+`
@@ -43,9 +51,12 @@ export function getS(){return S;}
 let CAP="";
 export function getCapture(){return CAP;}
 export function tapModal(){ openModal=function(html,after){CAP=html; if(after) after();}; }
-export {openManage,openRules,offerBuy,doBorrow,doMortgage,doSell,buy,rentOf,canBuild,buildBlock,canSellHouse,bankrupt,humanRaise};
+export {openManage,openRules,offerBuy,doBorrow,doMortgage,doSell,doSellHouse,buy,rentOf,canBuild,buildBlock,canSellHouse,bankrupt,humanRaise,demand,marginCall,headroom};
+export {giaiThe,giaiTheSo,xacNhanGiaiThe};
 export {aucTick,aucHan,aucSan,aucDen,auction,botBid,aucTruocLuot};
 export {PAWN,pawnSvg,SHAPE_NAMES,rollDice};
+export {botMoMan,kickBotMoMan};
+export {land,moveTo,step,myMove,G,groupPos,houseCost};
 export function setDiceMode(n){ DICE=n; S.dice=n; }
 export function setNPlayers(n){ NPLAYERS=n; }
 export function setBot(){S.players.forEach(p=>p.bot=true);}

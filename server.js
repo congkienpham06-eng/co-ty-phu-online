@@ -76,7 +76,11 @@ function readBody(req, cb) {
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8",
   ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml",
-  ".ico": "image/x-icon", ".webmanifest": "application/manifest+json" };
+  ".ico": "image/x-icon", ".webmanifest": "application/manifest+json",
+  // nhạc người chơi tự bỏ vào public/nhac/
+  ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".m4a": "audio/mp4",
+  ".wav": "audio/wav", ".webm": "audio/webm", ".flac": "audio/flac",
+  ".txt": "text/plain; charset=utf-8" };
 
 function serveStatic(req, res, urlPath) {
   let rel = decodeURIComponent(urlPath.split("?")[0]);
@@ -127,6 +131,61 @@ const server = http.createServer((req, res) => {
   }
 
   if (p === "/api/ping") return json(res, 200, { ok: true, rooms: rooms.size });
+
+  /* Danh sách nhạc người chơi tự bỏ vào. HAI chỗ đều được:
+       public/nhac/  — phục vụ thẳng vì nằm trong thư mục tĩnh
+       music/        — ngang hàng server.js, có nhánh phục vụ riêng bên dưới
+     Đọc lại mỗi lần hỏi chứ không nhớ sẵn: thêm bài xong chỉ cần tải lại
+     trang, khỏi khởi động lại server.
+
+     Có hai thư mục vì không muốn bắt người chơi chép cả thư viện nhạc sang
+     chỗ khác — vài GB nhân đôi là vô lý. Bỏ nhạc vào đâu cũng chạy. */
+  if (p === "/api/nhac") {
+    const DUOI = /\.(mp3|ogg|m4a|wav|webm|flac)$/i;
+    const docThuMuc = (thuMuc, tienTo) => new Promise(ok => {
+      fs.readdir(thuMuc, (err, ds) => {
+        if (err) return ok([]);
+        ok(ds.filter(n => DUOI.test(n)).sort()
+             .map(n => ({ ten: n.replace(DUOI, ""),
+                          url: tienTo + "/" + encodeURIComponent(n) })));
+      });
+    });
+    Promise.all([
+      docThuMuc(path.join(PUBLIC, "nhac"), "nhac"),
+      docThuMuc(path.join(__dirname, "music"), "music"),
+    ]).then(([a, b]) => {
+      /* GIỮ HẾT, không lược bài nào. Bản đầu có lọc trùng tên cho "gọn", nhưng
+         hai file cùng tên rất hay là **hai bản thu khác nhau** (bản live, bản
+         cover, bản remix) — lược đi là ăn mất bài của người ta mà họ không biết.
+         Trùng tên thì đánh dấu thư mục để còn phân biệt, chứ không bỏ. */
+      const dem = {};
+      for (const x of a.concat(b)) dem[x.ten] = (dem[x.ten] || 0) + 1;
+      const bai = a.concat(b).map(x =>
+        dem[x.ten] > 1 ? { ...x, thuMuc: x.url.startsWith("nhac/") ? "public/nhac" : "music" } : x);
+      json(res, 200, { bai });
+    });
+    return;
+  }
+
+  /* Phục vụ file trong music/ — thư mục này nằm NGOÀI public/ nên serveStatic
+     không với tới. Chỉ cho đọc đúng mấy đuôi nhạc, và chặn đi ngược ra ngoài
+     thư mục y hệt serveStatic. */
+  if (p.startsWith("/music/")) {
+    const ten = decodeURIComponent(p.slice("/music/".length));
+    if (!/\.(mp3|ogg|m4a|wav|webm|flac)$/i.test(ten)) { json(res, 404, { error: "not_found" }); return; }
+    const goc = path.join(__dirname, "music");
+    const file = path.join(goc, path.normalize(ten).replace(/^([/\\])+/, ""));
+    if (!file.startsWith(goc)) { json(res, 403, { error: "forbidden" }); return; }
+    fs.readFile(file, (err, buf) => {
+      if (err) { json(res, 404, { error: "not_found" }); return; }
+      res.writeHead(200, {
+        "content-type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream",
+        "cache-control": "no-cache",
+      });
+      res.end(buf);
+    });
+    return;
+  }
 
   /* --- long-poll: trả ngay nếu có gì mới, không thì treo tối đa 25s --- */
   if (p === "/api/room") {
@@ -183,6 +242,21 @@ const server = http.createServer((req, res) => {
     if (p === "/api/leave") {
       if (r.phase !== "lobby") return json(res, 409, { error: "ván đang chạy" });
       r.seats = r.seats.filter(s => s.cid !== cid);
+      bump(code);
+      return json(res, 200, { ok: true });
+    }
+
+    /* --- chủ phòng đuổi một người khỏi ghế --- */
+    if (p === "/api/kick") {
+      if (r.phase !== "lobby") return json(res, 409, { error: "ván đang chạy" });
+      if (!isHost(r, cid)) return json(res, 403, { error: "chỉ chủ phòng đuổi được" });
+      const ai = String(body.ai || "");
+      // Chủ phòng là seats[0]. Tự đuổi mình thì ghế 0 sang tay người khác giữa
+      // chừng — rối và không ai cần; muốn ra thì bấm "Rời ghế".
+      if (ai === cid) return json(res, 400, { error: "muốn ra thì bấm Rời ghế" });
+      const truoc = r.seats.length;
+      r.seats = r.seats.filter(s => s.cid !== ai);
+      if (r.seats.length === truoc) return json(res, 404, { error: "không có ai như vậy trong phòng" });
       bump(code);
       return json(res, 200, { ok: true });
     }
