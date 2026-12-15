@@ -5,7 +5,87 @@
 > Tên file `src/ty-phu-don-bay.html` giữ nguyên vì `mkclient.py` và cả 4 harness
 > đều trỏ vào đó.
 
-Ghi lại ngày **2026-12-08**. Đọc file này là nối lại được việc ngay.
+Ghi lại ngày **2026-12-08**, cập nhật **2026-12-15**. Đọc file này là nối lại
+được việc ngay.
+
+---
+
+## 0. LÀM TIẾP TỪ ĐÂU  ← đọc mục này trước
+
+Chốt ngày **2026-12-15**. Mọi thứ **đã commit và push hết**, `main` khớp
+`origin/main` ở `113e56a` — reset máy không mất gì, `git clone` về là chạy được
+ngay (`node server.js`, không cần `npm install`).
+
+### Vừa làm xong trong đợt này (7 commit)
+
+| Commit | Việc |
+|---|---|
+| `08f8a8d` | README: đường chơi **không cần cài Node** (bấm đúp `src/ty-phu-don-bay.html`) |
+| `69b5b98` | **three.js lấy bản trong repo trước**, CDN chỉ là đường lui |
+| `b0857f2` | Ô **Hoạt ảnh** trên thanh trên (cứu máy bị Windows tắt hiệu ứng chuyển động) |
+| `1f09c18` | **Thuế tài sản luỹ tiến**, tính cả vốn công trình |
+| `f9eab9c` | **Thẻ CẢ BÀN** (4 lá) + nâng giá 12 lá phạt |
+| `29122a3` | **Sự kiện tự sinh** giữa ván, 8 loại, random 8–20 vòng |
+| `113e56a` | **Bịt vòng xoay thế chấp** (phí tăng dần + nghỉ bắt buộc) |
+
+Trước đó cùng đợt: nút **Giải thể** (`d197157`) và đưa `public/three.min.js` vào
+repo (`7db63f7`).
+
+### VIỆC TIẾP THEO — chưa làm, đang chờ quyết
+
+**1. Chơi thử một ván ~100 vòng với người thật.** Đây là việc đáng làm trước
+nhất. Cả bốn thay đổi cân bằng ở trên (thuế luỹ tiến, thẻ CẢ BÀN, sự kiện tự
+sinh, chặn xoay thế chấp) **chưa ai chơi thử bằng tay** — mà mô phỏng bot thì
+**không mô hình hoá được** tình huống của chủ dự án (xem cảnh báo ở mục thuế:
+bot chết dần nên ngôi đầu đổi liên tục, người thật thì không ai chết).
+
+**2. "Hạn tính dồn" bản nhẹ — chủ dự án đang cân nhắc.** Đã giải thích và chủ dự
+án nói *"cái b là sao, chưa hiểu lắm"*, giải thích xong thì chưa chốt. Nội dung:
+giải chấp thì `aucN` **giảm 1** thay vì về 0 (bản nặng là không giảm gì cả —
+**đã loại**, vì phạt oan người thế chấp hai lần ở hai thời điểm xa nhau trong
+ván dài). Đây là cách duy nhất thật sự **đưa đất lên sàn**.
+
+**3. Vấn đề GỐC chưa giải: đất không bao giờ quay lại thị trường.** Mua hết bàn
+rồi thì đất chỉ đổi chủ qua **đấu giá hoặc phá sản** — nên "đầu game mua nhiều
+đất là thắng", và giữa ván đã đoán được ai thắng. Mọi phép đo đều chỉ về đây:
+
+> Thuế luỹ tiến **không** thu hẹp khoảng cách (89,4x → 85,7x) vì tiền thuế **rời
+> khỏi bàn** — nó phạt thằng giàu mà không giúp thằng nghèo. Siết mức vay thì
+> **đánh nhầm người**: hạ `limitRatio` còn 25% làm margin call tăng **×12** và
+> người nghèo nhất chỉ còn vay được 68$ thay vì 258$.
+
+Đề xuất đang để ngỏ: **nối thuế luỹ tiến vào hệ thống đấu giá đã có sẵn** — thằng
+giàu không nộp nổi thuế bằng tiền mặt thì **ô đất bị mang ra đấu giá cả bàn**,
+thay vì ngân hàng âm thầm nuốt. Lúc đó thuế mới thành thứ *chuyển đất* chứ không
+chỉ *đốt tiền*.
+
+**4. Hai chỗ nhịp điệu đã đo mà chưa sửa:**
+- **Thẻ CẢ BÀN hơi thưa** — 37 vòng một lần, nhiều ván không gặp lá nào. Muốn dày
+  hơn thì lên 3 lá mỗi bộ.
+- **Chu kỳ thị trường nhấp nháy** — đổi trạng thái **1,6 vòng một lần** (62 lần
+  một ván!), không trạng thái nào trụ đủ lâu để có sức nặng nên người chơi ngừng
+  để ý. Sửa: mỗi vòng có ~70% **giữ nguyên** trạng thái, chỉ 30% mới bốc lại →
+  suy thoái kéo 3–5 vòng thì ×0,7 tiền thuê và +4% lãi mới thật sự cắn.
+
+### Chạy lại bộ test (từ trong thư mục `tools/`)
+
+```
+cd tools && node build.cjs      ← BẮT BUỘC chạy trước, sim.mjs bị .gitignore
+node ../tools/ui.mjs            ← 60 phép kiểm
+node sim_net.cjs                ← 24
+node sim3d.cjs                  ← 28
+node sim_dice.cjs               ← 19
+node ../tools/run.mjs           ← 240 ván mô phỏng
+```
+
+> `sim.mjs` **không nằm trong repo** (`.gitignore`), nên clone về là phải
+> `node build.cjs` trước, bằng không mọi bộ test đều báo không tìm thấy module.
+>
+> **`sim.mjs` giờ là CRLF** (do `core.autocrlf=true`). Mọi script vá chuỗi nhiều
+> dòng phải `.replace(/
+/g,"
+")` trước, bằng không khớp hụt mà không báo gì.
+> Đã mất mấy lượt vì chuyện này.
 
 ---
 
