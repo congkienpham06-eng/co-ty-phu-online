@@ -127,9 +127,15 @@ await T("không ra đôi thì hết lượt luôn, chain về 0", async()=>{
 // 16 lá chuẩn Monopoly mỗi bộ, cộng 3 lá riêng của game dính vào dư nợ /
 // giá trị đất: 2 lá vào Cơ Hội, 1 lá vào Khí Vận.
 await T("đủ 16 lá chuẩn mỗi bộ, cộng 3 lá riêng của game", ()=>{
-  if(M.CHANCE.length!==19) throw new Error("Cơ Hội có "+M.CHANCE.length+" thẻ, cần 19");
-  if(M.CHEST.length!==20) throw new Error("Khí Vận có "+M.CHEST.length+" thẻ, cần 20");
-  const rieng=[...M.CHANCE,...M.CHEST].filter(c=>/dư nợ|giá trị đất/.test(c.m)).length;
+  if(M.CHANCE.length!==21) throw new Error("Co Hoi co "+M.CHANCE.length+" the, can 21");
+  if(M.CHEST.length!==22) throw new Error("Khi Van co "+M.CHEST.length+" the, can 22");
+  for(const [ten,bo] of [["Co Hoi",M.CHANCE],["Khi Van",M.CHEST]]){
+    const chung=bo.filter(c=>c.chung).length;
+    if(chung!==2) throw new Error(ten+" co "+chung+" la CA BAN, can 2");
+    if(bo.some(c=>c.chung&&!/CẢ BÀN/.test(c.m)))
+      throw new Error(ten+": la CA BAN khong ghi ro tren mat the");
+  }
+  const rieng=[...M.CHANCE,...M.CHEST].filter(c=>!c.chung && /dư nợ|giá trị đất/.test(c.m)).length;
   // bộ chuẩn Monopoly không có lá nào chạm tới dư nợ / giá trị đất đang giữ —
   // đây là phần riêng làm nên chủ đề đòn bẩy của game
   if(rieng!==5) throw new Error("có "+rieng+" lá dính dư nợ / giá trị đất, cần 5");
@@ -902,6 +908,56 @@ await T("om ca ban thi thue vuot tien luong", ()=>{
   if(t<=M.CFG.salary)
     throw new Error("om ca ban day biet thu ma thue moi "+t+"$ < luong "+M.CFG.salary
       +"$ - di vong quanh van LAI, guong vay-xay-tra khong bi chan");
+}, true);
+
+/* ===== THE CA BAN =====
+   Diem khac moi la the khac: mot nguoi boc, MOI NGUOI con song deu mat tien.
+   Hai cai bay: (a) chi tru tien nguoi boc -> la the thanh la thuong; (b) mo
+   bang huy dong von cho nguoi o xa -> lot dang chay tren may nguoi boc, tuc
+   bat nguoi boc tu tay chon ban o dat nao cua nguoi ta. Ca hai deu phai khoa. */
+for(const [ten,bo] of [["Co Hoi","CHANCE"],["Khi Van","CHEST"]])
+await T("la CA BAN cua "+ten+": ca ban cung mat tien, khong ai phai bam ho", async()=>{
+  M.setNPlayers(4); M.newGame();
+  const G=M.getS();
+  G.players.forEach(x=>{x.bot=false;});          // NGUOI THAT het: bay (b) moi lo ra
+  G.cur=0; G.oi=G.order.indexOf(0);
+  // ai cung co dat + cong trinh + no, de moi la deu cham toi
+  [1,3,6,8,11,13,16,18].forEach((o,k)=>{ G.props[o].own=k%4; G.props[o].houses=2; });
+  G.players.forEach(x=>{ x.cash=900; x.bank=300; });
+  const truoc=G.players.map(x=>x.cash);
+  const la=(ten==="Co Hoi"?M.CHANCE:M.CHEST).filter(c=>c.chung);
+  let thuDuoc=0;
+  for(const c of la){
+    const t0=G.players.map(x=>x.cash);
+    await c.f(G.players[0]);
+    const doi=G.players.map((x,k)=>x.cash-t0[k]);
+    const soNguoiDoi=doi.filter(v=>v!==0).length;
+    if(soNguoiDoi<2)
+      throw new Error("la '"+M.plain(c.m).slice(0,40)+"...' chi doi tien cua "+soNguoiDoi
+        +" nguoi — the CA BAN ma chi cham toi mot nguoi");
+    if(doi.some(v=>v<0)) thuDuoc++;
+  }
+  if(!thuDuoc) throw new Error(ten+" khong co la CA BAN nao THU tien — chi toan phat tien");
+  const sau=G.players.map(x=>x.cash);
+  if(sau.every((v,k)=>v===truoc[k])) throw new Error("khong ai doi tien gi ca");
+}, true);
+
+await T("la CA BAN danh NANG vao nguoi giau hon", async()=>{
+  M.setNPlayers(2); M.newGame();
+  const G=M.getS();
+  G.players.forEach(x=>{x.bot=false; x.cash=5000; x.bank=0;});
+  G.cur=0; G.oi=G.order.indexOf(0);
+  // nguoi 0 om 6 o day biet thu, nguoi 1 chi co 1 o dat trong
+  [1,3,6,8,11,13].forEach(o=>{ G.props[o].own=0; G.props[o].houses=5; });
+  G.props[16].own=1;
+  const bong=M.CHANCE.find(c=>c.chung&&/bong bóng/.test(c.m));
+  if(!bong) throw new Error("khong tim thay la bong bong");
+  const a0=G.players[0].cash, a1=G.players[1].cash;
+  await bong.f(G.players[0]);
+  const mat0=a0-G.players[0].cash, mat1=a1-G.players[1].cash;
+  if(!(mat0>mat1*3))
+    throw new Error("nguoi om 6 o biet thu mat "+mat0+"$, nguoi 1 o dat trong mat "+mat1
+      +"$ — la nay phai danh theo QUY MO tai san thi moi can duoc nguoi dan dau");
 }, true);
 
 console.log("\n"+ok+" pass, "+fail+" fail");

@@ -329,6 +329,91 @@ con số của `giaiTheSo()` — hàm đó là nguồn duy nhất, `giaiThe()` c
 hứa một đằng trả một nẻo. Cờ `p.quit` để bảng theo dõi ghi *giải thể* chứ không
 phải *phá sản*.
 
+**THUẾ TÀI SẢN LUỸ TIẾN, VÀ TÍNH CẢ VỐN CÔNG TRÌNH.** Chủ dự án báo: chơi với
+người quen thì ván kéo tới ~100 vòng, ai cũng leo lên 2–3k, *"tiền cứ nhận thằng
+này đạp nhà thằng nọ rồi trả quay vòng, không có lại mượn xong vẫn xây nhà bình
+thường, rồi nợ cứ dần được trả"* — giữa ván không còn một áp lực nào, và cú chí
+mạng duy nhất còn lại là đạp phải biệt thự.
+
+Hai chỗ rò, cả hai **đo được** chứ không đoán:
+
+1. **Thuế không tính công trình một đồng nào.** `land_` chỉ cộng `BOARD[i].p`,
+   nên thằng ôm 10 ô đầy biệt thự nộp thuế **y hệt** thằng ôm 10 ô đất trống —
+   trong khi công trình mới là thứ nhân tiền thuê lên hàng chục lần. Cỗ máy làm
+   giàu được **miễn thuế hoàn toàn**.
+2. **Thuế 2% phẳng không theo kịp quy mô.** Số học dòng tiền, không cần bot:
+
+   | Cơ sở thuế | Thuế 2% phẳng | Còn lại sau lương 200$ | Thuế luỹ tiến | Còn lại |
+   |---|---|---|---|---|
+   | 400$ (mới chơi) | 8$ | +192$ | 8$ | +192$ |
+   | 2.000$ (giàu) | 40$ | +160$ | 92$ | +108$ |
+   | 2.800$ (dẫn đầu) | 56$ | **+144$** | 164$ | +36$ |
+   | 3.600$ (ôm cả bàn) | 72$ | **+128$** | 236$ | **−36$** |
+
+   Tiền thuê chỉ **chạy vòng** giữa người chơi, không rời khỏi bàn. Van xả thật
+   chỉ có thuế + lãi ngân hàng. Thuế phẳng thì người dẫn đầu **mỗi vòng vẫn lãi
+   ròng 144$ chỉ nhờ đi vòng quanh** → tổng tiền tự phình, đúng như đã báo.
+
+Giờ cơ sở thuế = **giá đất + vốn công trình**, đánh **luỹ tiến theo bậc** kiểu
+thuế thu nhập: `taxBands` = 800$@2% · 800$@5% · phần còn lại @9%. Mốc 800$ lấy
+từ số đo thật (người chơi giữa bàn có cơ sở ~420$ nên **bậc đầu không chạm tới
+họ**). Đánh theo **PHẦN VƯỢT** chứ không đánh lại trên toàn bộ — không có vách
+đá kiểu "thêm 1$ tài sản, thuế gấp đôi". Test khoá cả ba điều đó.
+
+Đo trên mô phỏng 4 người, ai cũng xây tới trần, 100 vòng: thuế người dẫn đầu
+**31$ → 82$/vòng**, phá sản gần như không đổi (2,42 → 2,20), nhà/ván 13,4 → 11,4
+(vẫn đáng xây). Người ôm cả bàn đầy biệt thự giờ nộp thuế **vượt cả tiền lương**.
+
+> **Nói rõ thứ mô phỏng KHÔNG chứng minh được:** khoảng cách dẫn đầu/giữa gần
+> như không đổi (89,4x → 85,7x). Tiền thuế **rời khỏi bàn** nên nó phạt thằng
+> giàu mà **không giúp thằng nghèo đồng nào**. Muốn người ít đất có cơ hội thì
+> phải là cơ chế khác — thuế không làm được việc đó.
+>
+> **Và bot không mô hình hoá được cảnh này.** Trong mô phỏng bot *chết* (100
+> vòng chỉ còn 1,6/4 người) nên ngôi đầu đổi liên tục: người dẫn đầu ở vòng 25
+> chỉ thắng 33% số ván — trong khi người thật than là *giữa ván đã đoán được ai
+> thắng*. Người thật không ai chết nên dẫn đầu cứ thế cộng dồn. Đã thử đo 4
+> phương án "cho người nghèo ngoi lên" (quỹ thuế, bỏ vốn công trình khỏi hạn
+> mức…) và **số ra loạn, không kết luận được gì** — đừng lặp lại bằng bot.
+
+**THẺ "CẢ BÀN" — cú sốc từ bên ngoài.** Theo yêu cầu: thêm sự kiện bất ngờ giữa
+ván, nằm luôn trong hai bộ thẻ sẵn có, **một người bốc thì cả đám chịu**.
+
+| Bộ | Lá | Đánh vào |
+|---|---|---|
+| Cơ Hội | Bong bóng bất động sản vỡ — cả bàn nộp **4%** (đất + vốn công trình) | **quy mô tài sản** |
+| Cơ Hội | Gói kích cầu — mỗi người **+120$** | chia đều → tương đối lợi cho người ít đất |
+| Khí Vận | Thuế công trình đặc biệt — **30$/nhà, 120$/biệt thự** | **người xây nhiều** |
+| Khí Vận | Siết tín dụng toàn thị trường — trả ngay **12% dư nợ** (≥60$) | **người vay nhiều** |
+
+Mỗi bộ cố ý có **một lá đánh theo quy mô và một lá chia đều**: chỉ lá đánh-theo-
+quy-mô thì bộ thẻ thành thuế thứ hai, chỉ lá chia-đều thì không cản được ai.
+
+> **Cái bẫy kiến trúc phải tránh ở đây:** lượt chạy trên **máy người bốc**, nên
+> `demand()` cho người ở xa sẽ bật **bảng huy động vốn nhầm máy** — tức bắt
+> người bốc tự tay chọn bán ô đất nào của người ta. Nên có cờ `o.auto`: thẻ
+> CẢ BÀN luôn đi đường `botRaise`, ngân hàng tự thanh lý, ai cũng chịu cùng một
+> luật. Lá *"Sinh nhật bạn"* cũ cũng thu tiền người khác nhưng chỉ 10$ nên gần
+> như luôn trả được bằng tiền mặt — lỗ hổng này ngủ yên từ lâu.
+>
+> `thuCaBan()` đi theo **thứ tự lượt** chứ không theo thứ tự ghế, và kiểm lại
+> `q.dead` mỗi vòng lặp vì có người vừa phá sản vì chính lá đó.
+>
+> `plain()` (dùng cho mặt thẻ 3D) phải biết thêm `&mdash; &ndash; &rarr;` —
+> thiếu là thực thể HTML lọt nguyên ra mặt thẻ. Test cũ bắt được ngay.
+
+**Nâng giá 12 lá phạt** (yêu cầu "lên xíu"): phạt tốc độ 15→50$, khám bệnh
+50→80$, viện phí 100→150$, học phí 50→80$, đại tu 25/100→40/140$, sửa đường
+40/115→55/150$, bảo trì 2%→3%, quản lý danh mục 5→8$/ô, truy thu 10%→15% tiền
+mặt, chậm trả nợ 150/80→200/110$, siết tín dụng 10%/50$→12%/80$.
+
+Cán cân bộ thẻ sau khi đổi (chạy **từng lá** trên cùng một thế cờ 4 người):
+Cơ Hội **4 lá cho 801$ / 11 lá lấy 2.166$**, Khí Vận **9 cho 726$ / 10 lấy
+1.653$**. Nghiêng hẳn sang phạt — **đó là chủ ý**, để chống lại chuyện tổng tiền
+tự phình. Phá sản/ván chỉ nhích 0,08 → **0,12**, tức căng thêm chứ không bạo.
+
+Bộ thẻ giờ **21 Cơ Hội + 22 Khí Vận**.
+
 **Phá sản**: thanh lý hết rồi trả theo thứ tự ① Ngân hàng → ② Kẻ kết liễu →
 ③ Chủ nợ lớn đến bé. Đất người phá sản bị phá dỡ công trình và **đóng băng 1 vòng**.
 

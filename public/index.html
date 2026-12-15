@@ -1149,9 +1149,36 @@ function plain(t){
   return String(t==null?"":t)
     .replace(/<[^>]*>/g,"")
     .replace(/&middot;/g,"\u00b7").replace(/&times;/g,"\u00d7")
+    .replace(/&mdash;/g,"—").replace(/&ndash;/g,"–").replace(/&rarr;/g,"→")
     .replace(/&lt;/g,"<").replace(/&gt;/g,">")
     .replace(/&quot;/g,'"').replace(/&amp;/g,"&");
 }
+/* ===================== THẺ CHUNG — CẢ BÀN CÙNG CHỊU =====================
+   Một người bốc, mọi người còn sống đều dính. Vì sao cần: ván dài thì người
+   dẫn đầu gần như không còn gì cản, giữa ván là đoán được ai thắng. Thẻ chung
+   là **cú sốc từ bên ngoài** — không ai tránh được bằng cách chơi khéo, và mấy
+   lá nặng nhất đều tính theo QUY MÔ TÀI SẢN nên ai to nhất chịu đau nhất.
+
+   Tiền luôn đi qua `demand(...,{auto:true})`: người ở xa thiếu tiền thì ngân
+   hàng tự thanh lý, không bật bảng nhầm máy. Và đi theo thứ tự lượt chứ không
+   phải thứ tự ghế — ai sắp tới lượt thì chịu trước, cho dễ lần lại nhật ký. */
+async function thuCaBan(tinh,reason){
+  const ds=alive().slice().sort((a,b)=>
+    (S.order.indexOf(a.id)+40-S.oi)%40 - (S.order.indexOf(b.id)+40-S.oi)%40);
+  for(const q of ds){
+    if(q.dead) continue;                  // có thể vừa phá sản vì chính lá này
+    const v=Math.round(tinh(q));
+    if(v>0) await demand(q,v,{reason,auto:true});
+  }
+}
+function choCaBan(tinh,loi){
+  for(const q of alive()){
+    const v=Math.round(tinh(q));
+    if(v>0){ q.cash+=v; say(who(q)+" nhận "+cr(v)+" — "+loi+"."); }
+  }
+}
+const CHUNG='<strong class="dr">CẢ BÀN</strong> &mdash; ';
+
 const CHANCE=[
   {m:"Đi thẳng tới <strong>TP.HCM</strong>.",f:async p=>{await moveTo(p,39,true);}},
   {m:"Về Xuất Phát, nhận lương 200$.",f:async p=>{await moveTo(p,0,true);}},
@@ -1171,17 +1198,30 @@ const CHANCE=[
   {m:"Thẻ ra tù miễn phí.",f:async p=>{p.outCards++;say(who(p)+" giữ <strong>thẻ ra tù</strong>.");}},
   {m:"Lùi 3 ô.",f:async p=>{await moveTo(p,(p.pos+37)%40,false);}},
   {m:"Vào tù ngay — không đi ngang Xuất Phát, không nhận lương.",f:async p=>{jail(p);}},
-  {m:"Đại tu toàn bộ nhà cửa: 25$ mỗi nhà, 100$ mỗi biệt thự.",f:async p=>{
-    const c=repairCost(p,25,100);
+  {m:"Đại tu toàn bộ nhà cửa: 40$ mỗi nhà, 140$ mỗi biệt thự.",f:async p=>{
+    const c=repairCost(p,40,140);
     if(c>0) await demand(p,c,{reason:"đại tu nhà cửa"});
     else say(who(p)+" chưa xây gì, không phải sửa.");}},
-  {m:"Phạt chạy quá tốc độ: −15$.",f:async p=>{await demand(p,15,{reason:"phạt tốc độ"});}},
+  {m:"Phạt chạy quá tốc độ: −50$.",f:async p=>{await demand(p,50,{reason:"phạt tốc độ"});}},
   {m:"Đi thẳng tới <strong>Ga Hà Nội</strong>. Đi ngang Xuất Phát thì nhận lương.",
     f:async p=>{await moveTo(p,5,true);}},
   {m:"Bạn được bầu làm chủ tịch hội đồng: trả mỗi người 50$.",f:async p=>{
     for(const q of alive()) if(q.id!==p.id&&!p.dead) await demand(p,50,{creditor:q.id,reason:"thù lao chủ tịch"});}},
   {m:"Khoản vay xây dựng đáo hạn: +150$.",f:async p=>{
     p.cash+=150;say(who(p)+" nhận "+cr(150)+" từ khoản vay đáo hạn.");}},
+
+  /* ---- hai lá CẢ BÀN. Cặp này cố ý ĐỐI NHAU: một lá đánh theo quy mô tài
+     sản (ai to nhất đau nhất), một lá chia đều (nên tương đối có lợi cho người
+     ít đất). Chỉ có lá đánh-theo-quy-mô thì bộ thẻ thành thuế thứ hai; chỉ có
+     lá chia-đều thì không cản được ai. ---- */
+  {chung:true,m:CHUNG+"<strong>bong bóng bất động sản vỡ</strong>: ai cũng nộp "+
+    "<strong>4%</strong> (giá đất + vốn công trình) đang giữ.",f:async p=>{
+    say('<strong class="dr">BONG BÓNG VỠ</strong> — cả bàn nộp 4% giá trị bất động sản.',1);
+    await thuCaBan(q=>taxBase(q)*.04,"bong bóng vỡ");}},
+  {chung:true,m:CHUNG+"<strong>gói kích cầu</strong>: mỗi người nhận <strong>120$</strong>.",
+    f:async p=>{
+    say('<strong>GÓI KÍCH CẦU</strong> — nhà nước bơm tiền, mỗi người nhận 120$.',1);
+    choCaBan(()=>120,"gói kích cầu");}},
 
   /* Ba lá dưới đây KHÔNG có trong bộ chuẩn Monopoly. Giữ lại vì chúng là thứ
      duy nhất trong bộ thẻ chạm vào hệ thống dư nợ / đòn bẩy — thứ làm nên game
@@ -1192,16 +1232,16 @@ const CHANCE=[
   {m:"Lãi phạt: dư nợ ngân hàng <strong>+10%</strong>.",f:async p=>{
     if(p.bank<=0){p.cash+=50;say(who(p)+" không nợ nần, nhận "+cr(50)+".");}
     else{const c=Math.round(p.bank*.1);p.bank+=c;say(who(p)+" bị tính lãi phạt "+dr(c)+" vào dư nợ.",1);}}},
-  {m:"Thị trường siết tín dụng: trả ngay <strong>10% dư nợ</strong> (ít nhất 50$).",
+  {m:"Thị trường siết tín dụng: trả ngay <strong>12% dư nợ</strong> (ít nhất 80$).",
     f:async p=>{
-      const c=Math.max(50,Math.round(p.bank*.1));
+      const c=Math.max(80,Math.round(p.bank*.12));
       await demand(p,c,{reason:"siết tín dụng"});}}
 ];
 const CHEST=[
   {m:"Về Xuất Phát, nhận lương 200$.",f:async p=>{await moveTo(p,0,true);}},
   {m:"Ngân hàng tính nhầm có lợi cho bạn: +200$.",f:async p=>{
     p.cash+=200;say(who(p)+" nhận "+cr(200)+" do ngân hàng tính nhầm.");}},
-  {m:"Tiền khám bệnh: −50$.",f:async p=>{await demand(p,50,{reason:"tiền khám bệnh"});}},
+  {m:"Tiền khám bệnh: −80$.",f:async p=>{await demand(p,80,{reason:"tiền khám bệnh"});}},
   {m:"Bán cổ phiếu: +50$.",f:async p=>{p.cash+=50;say(who(p)+" bán cổ phiếu "+cr(50)+".");}},
   {m:"Thẻ ra tù miễn phí.",f:async p=>{p.outCards++;say(who(p)+" giữ <strong>thẻ ra tù</strong>.");}},
   {m:"Vào tù ngay — không đi ngang Xuất Phát, không nhận lương.",f:async p=>{jail(p);}},
@@ -1212,37 +1252,50 @@ const CHEST=[
     for(const q of alive()) if(q.id!==p.id) await demand(q,10,{creditor:p.id,reason:"quà sinh nhật"});}},
   {m:"Bảo hiểm nhân thọ đáo hạn: +100$.",f:async p=>{
     p.cash+=100;say(who(p)+" nhận "+cr(100)+" tiền bảo hiểm.");}},
-  {m:"Viện phí: −100$.",f:async p=>{await demand(p,100,{reason:"viện phí"});}},
-  {m:"Học phí: −50$.",f:async p=>{await demand(p,50,{reason:"học phí"});}},
+  {m:"Viện phí: −150$.",f:async p=>{await demand(p,150,{reason:"viện phí"});}},
+  {m:"Học phí: −80$.",f:async p=>{await demand(p,80,{reason:"học phí"});}},
   {m:"Phí tư vấn: +25$.",f:async p=>{p.cash+=25;say(who(p)+" nhận phí tư vấn "+cr(25)+".");}},
-  {m:"Bị thu phí sửa đường: 40$ mỗi nhà, 115$ mỗi biệt thự.",f:async p=>{
-    const c=repairCost(p,40,115);
+  {m:"Bị thu phí sửa đường: 55$ mỗi nhà, 150$ mỗi biệt thự.",f:async p=>{
+    const c=repairCost(p,55,150);
     if(c>0) await demand(p,c,{reason:"phí sửa đường"});
     else say(who(p)+" chưa xây gì, không phải đóng.");}},
   {m:"Giải nhì cuộc thi sắc đẹp: +10$.",f:async p=>{
     p.cash+=10;say(who(p)+" nhận thưởng "+cr(10)+".");}},
   {m:"Nhận thừa kế: +100$.",f:async p=>{p.cash+=100;say(who(p)+" nhận thừa kế "+cr(100)+".");}},
 
+  /* ---- hai lá CẢ BÀN. Cả hai đều đánh vào NGƯỜI ĐANG BÀNH TRƯỚNG: một lá
+     theo số công trình, một lá theo dư nợ. Đó đúng là hai thứ người dẫn đầu
+     dùng để chạy guồng "vay -> xây -> trả -> vay tiếp", nên ai chạy guồng mạnh
+     nhất thì lãnh đủ nhất. Người ít đất gần như không hề hấn gì. ---- */
+  {chung:true,m:CHUNG+"<strong>thuế công trình đặc biệt</strong>: "+
+    "<strong>30$ mỗi nhà</strong>, <strong>120$ mỗi biệt thự</strong>.",f:async p=>{
+    say('<strong class="dr">THUẾ CÔNG TRÌNH ĐẶC BIỆT</strong> — cả bàn nộp theo số công trình đã xây.',1);
+    await thuCaBan(q=>repairCost(q,30,120),"thuế công trình đặc biệt");}},
+  {chung:true,m:CHUNG+"<strong>siết tín dụng toàn thị trường</strong>: ai đang nợ "+
+    "phải trả ngay <strong>12% dư nợ</strong> (ít nhất 60$).",f:async p=>{
+    say('<strong class="dr">SIẾT TÍN DỤNG TOÀN THỊ TRƯỜNG</strong> — ngân hàng gọi nợ cả bàn.',1);
+    await thuCaBan(q=>q.bank>0?Math.max(60,q.bank*.12):0,"siết tín dụng toàn thị trường");}},
+
   /* Không có trong bộ chuẩn — giữ lại vì nó đánh vào người ôm nhiều đất,
      đúng chủ đề của game. Bộ chuẩn chỉ đánh theo số công trình đã xây. */
-  {m:"Phí bảo trì <strong>2% giá trị đất</strong> đang giữ.",f:async p=>{
-    const v=Math.round(owned(p).reduce((s,i)=>s+BOARD[i].p,0)*.02);
+  {m:"Phí bảo trì <strong>3% giá trị đất</strong> đang giữ.",f:async p=>{
+    const v=Math.round(owned(p).reduce((s,i)=>s+BOARD[i].p,0)*.03);
     if(v>0) await demand(p,v,{reason:"phí bảo trì"}); else say(who(p)+" chưa có đất, không phải nộp.");}},
 
   /* Ba lá phạt thêm vào vì bộ Khí Vận gốc nghiêng hẳn về phía cho tiền
      (10 lá cho / 5 lá lấy, đo bằng cách chạy từng lá). Cả ba đánh vào đúng ba
      thứ game này quan tâm — ôm nhiều đất, ôm nhiều tiền mặt, và vay nhiều —
      chứ không phải phạt một số cố định như nhau cho mọi người. */
-  {m:"Phí quản lý danh mục: <strong>5$ mỗi ô đất</strong> đang giữ.",f:async p=>{
-    const v=owned(p).length*5;
+  {m:"Phí quản lý danh mục: <strong>8$ mỗi ô đất</strong> đang giữ.",f:async p=>{
+    const v=owned(p).length*8;
     if(v>0) await demand(p,v,{reason:"phí quản lý danh mục"});
     else say(who(p)+" chưa có đất, không phải nộp.");}},
-  {m:"Truy thu thuế: nộp <strong>10% tiền mặt</strong> đang cầm.",f:async p=>{
-    const v=Math.round(p.cash*.1);
+  {m:"Truy thu thuế: nộp <strong>15% tiền mặt</strong> đang cầm.",f:async p=>{
+    const v=Math.round(p.cash*.15);
     if(v>0) await demand(p,v,{reason:"truy thu thuế"});
     else say(who(p)+" không còn tiền mặt, miễn truy thu.");}},
-  {m:"Phạt chậm trả nợ: <strong>−150$</strong> nếu đang có dư nợ, không thì −80$.",
-    f:async p=>{await demand(p,p.bank>0?150:80,{reason:"phạt chậm trả nợ"});}}
+  {m:"Phạt chậm trả nợ: <strong>−200$</strong> nếu đang có dư nợ, không thì −110$.",
+    f:async p=>{await demand(p,p.bank>0?200:110,{reason:"phạt chậm trả nợ"});}}
 ];
 
 /* ======================== ĐẤU GIÁ ĐẤT THẾ CHẤP ========================
@@ -1493,7 +1546,11 @@ async function demand(p,amount,o){
   RAISING++;
   let res;
   try{
-    res = p.bot ? botRaise(p,amount,canDefer,o) : await humanRaise(p,amount,canDefer,o,cname);
+    /* o.auto: ép đi đường TỰ ĐỘNG dù là người thật. Dùng cho THẺ CHUNG —
+       lượt đang chạy trên máy người bốc, mở bảng huy động vốn cho người ở xa
+       là bắt người bốc bấm hộ, tức tự tay chọn bán ô đất nào của người ta.
+       Ngân hàng tự thanh lý thì ai cũng chịu cùng một luật, không ai bấm hộ ai. */
+    res = (p.bot||o.auto) ? botRaise(p,amount,canDefer,o) : await humanRaise(p,amount,canDefer,o,cname);
   } finally { RAISING--; }
   if(res==="defer"){
     marginCall(p);
@@ -5174,7 +5231,13 @@ function openRules(){
       '<b>× 10</b> nếu giữ cả hai.</li>'+
     '<li><b>Thuế (2 ô)</b> &mdash; '+taxes+', nộp cho ngân hàng.</li>'+
     '<li><b>Cơ Hội &amp; Khí Vận (6 ô)</b> &mdash; rút thẻ ngẫu nhiên. '+
-      'Mỗi bộ 10 thẻ, rút không lặp cho đến khi hết bộ rồi xáo lại. '+
+      'Cơ Hội <b>'+CHANCE.length+' thẻ</b>, Khí Vận <b>'+CHEST.length+' thẻ</b>, rút không lặp '+
+      'cho đến khi hết bộ rồi xáo lại. '+
+      'Trong đó <b>'+(CHANCE.filter(c=>c.chung).length+CHEST.filter(c=>c.chung).length)+' lá '+
+      '<span class="dr">CẢ BÀN</span></b>: một người bốc thì <b>mọi người còn sống đều chịu</b>. '+
+      'Mấy lá nặng nhất tính theo <b>quy mô tài sản</b> hoặc <b>số công trình</b>, nên ai đang '+
+      'dẫn đầu thì đau nhất &mdash; đó là cú sốc từ bên ngoài, không né được bằng cách chơi khéo. '+
+      'Thiếu tiền mặt thì ngân hàng <b>tự thanh lý</b>, không ai phải bấm hộ ai. '+
       'Dừng vào ô thì <b>tự bấm vào chồng thẻ giữa bàn</b> để rút &mdash; lá thẻ sẽ bay ra '+
       'trước mặt và đứng chờ đến khi bạn bấm Xong. '+
       '<b>Danh sách đầy đủ ở mục 15.</b></li>'+
