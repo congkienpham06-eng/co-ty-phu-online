@@ -55,6 +55,7 @@ export {openManage,openRules,offerBuy,doBorrow,doMortgage,doSell,doSellHouse,buy
 export {giaiThe,giaiTheSo,xacNhanGiaiThe};
 export {taxBase,propTaxOf,TIERS};
 export {SUKIEN,suKienDenHen,henSuKien,thuCaBan,choCaBan,bankRate};
+export {tyGiaiChap,giaGiaiChap,nghiConLai};
 export {aucTick,aucHan,aucSan,aucDen,auction,botBid,aucTruocLuot};
 export {PAWN,pawnSvg,SHAPE_NAMES,rollDice};
 export {botMoMan,kickBotMoMan};

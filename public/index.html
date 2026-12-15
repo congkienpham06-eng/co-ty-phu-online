@@ -904,6 +904,15 @@ const CFG={
   sellVol:.70,        // bán chủ động
   sellForced:.55,     // bán gấp dưới áp lực
   mortgage:.50, redeem:.55,
+  /* Chặn vòng xoay "thế chấp → giải chấp → thế chấp lại". Nó từng là đường
+     tín dụng 5%/vòng — RẺ HƠN MỌI HẠNG tín dụng (AAA 6% … C 18%) — và vì nút
+     Giải chấp xoá sạch bộ đếm hạn nên ô đất **không bao giờ** ra đấu giá.
+       · redeemStep : mỗi lần giải chấp lại thì tiền giải chấp lần sau +5%,
+         trần redeemMax. Xoay lần 3 đã đắt hơn vay hạng C.
+       · mortgageRest : giải chấp xong thì ô đó phải NGHỈ mấy vòng mới thế
+         chấp lại được. Phí tăng dần một mình vẫn cho xoay liên tục trong
+         cùng một vòng; nghỉ bắt buộc mới cắt được nhịp. */
+  redeemStep:.05, redeemMax:.75, mortgageRest:3,
   limitRatio:.50,     // hạn mức = 50% tài sản thế chấp được
   principalMin:.20,   // gốc bắt buộc mỗi vòng
   playerPremium:.05,  // nợ người chơi = lãi ngân hàng + 5%
@@ -963,7 +972,9 @@ function newGame(seats){
     props:BOARD.map(()=>({own:null,houses:0,mortg:false,frozen:0,
       aucGo:null,          // ảnh chụp goCount của mọi người lúc bắt đầu đếm hạn
       aucN:0,              // đã qua mấy vòng kể từ lúc thế chấp / lần đấu giá hụt
-      aucTu:false})),      // chủ TỰ đưa ra đấu giá (khác với bị ép vì quá hạn)
+      aucTu:false,         // chủ TỰ đưa ra đấu giá (khác với bị ép vì quá hạn)
+      rdN:0,               // đã giải chấp ô này mấy lần — tiền giải chấp tăng theo
+      rdNghi:0})),         // thế chấp lại được từ vòng này trở đi (nghỉ sau giải chấp)
     log:[], chance:shuffle(CHANCE.map((_,i)=>i)), chest:shuffle(CHEST.map((_,i)=>i)),
     players:roster.map((r,i)=>({
       id:i, name:r.name||NAMES[i], bot:!!r.bot,
@@ -1239,7 +1250,11 @@ async function suKienDenHen(){
     say('<strong class="dr">SỰ KIỆN &mdash; '+e.ten.toUpperCase()+'</strong>: '+e.mo,1);
     if(e.keo){
       const k=e.keo();
-      S.sk={ten:e.ten,lai:k.lai||0,thue:k.thue||1,camXay:!!k.camXay,het:S.round+k.so};
+      /* `het` là vòng CUỐI còn hiệu lực, nên phải −1: đặt het=round+so thì hiệu
+         ứng sống qua các vòng round..round+so, tức **so+1 vòng** trong khi mô tả
+         hứa `so` vòng. Dải băng hiện "còn 4 vòng" cho lá ghi "trong 3 vòng" —
+         bắt được khi mở bằng trình duyệt thật. */
+      S.sk={ten:e.ten,lai:k.lai||0,thue:k.thue||1,camXay:!!k.camXay,het:S.round+k.so-1};
       renderAll();
     } else {
       renderAll();
@@ -1411,6 +1426,19 @@ const CHEST=[
    doMortgage() chặn thế chấp khi đã có nhà nên phần cộng thêm chưa dùng tới,
    nhưng cứ viết đúng luật để sau nới ra là chạy luôn. */
 const aucHan=i=>2+S.props[i].houses;
+/**
+ * Tỷ lệ giải chấp HIỆN TẠI của một ô — **tăng dần mỗi lần xoay**.
+ * Mọi chỗ tính tiền giải chấp đều phải đi qua đây. Trước đây 11 chỗ tự nhân
+ * `c.p*CFG.redeem` rải rác (bảng quản lý, bot, giá sàn đấu giá, bảng huy động
+ * vốn, bảng luật…) — thêm luật mới mà sót một chỗ là nút ghi một giá, trừ tiền
+ * một giá khác.
+ */
+function tyGiaiChap(i){
+  return Math.min(CFG.redeemMax, CFG.redeem + (S.props[i].rdN||0)*CFG.redeemStep);
+}
+const giaGiaiChap=i=>Math.round(BOARD[i].p*tyGiaiChap(i));
+/** Còn mấy vòng nữa mới thế chấp lại được ô này. 0 = thế chấp được ngay. */
+const nghiConLai=i=>Math.max(0,(S.props[i].rdNghi||0)-S.round);
 const AUC_BUOC=5;           // bước nâng giá tối thiểu mỗi lần ra giá
 /** ảnh chụp goCount của mọi người còn sống — mốc để đếm một vòng */
 const aucSnap=()=>S.players.map(p=>p.goCount);
@@ -1426,7 +1454,7 @@ const aucSnap=()=>S.players.map(p=>p.goCount);
  */
 function aucSan(i){
   const c=BOARD[i], pr=S.props[i];
-  const ty=pr.mortg?CFG.redeem:CFG.sellVol;
+  const ty=pr.mortg?tyGiaiChap(i):CFG.sellVol;
   return Math.round(c.p*ty)+pr.houses*Math.round(houseCost(i)*.5);
 }
 /** đã tới lúc mở phiên chưa */
@@ -1535,8 +1563,8 @@ function aucSettle(){
      cho đưa đất đang thế chấp ra đấu giá tự nguyện, nhưng chặn luôn ở đây cho
      chắc: thiếu dòng này thì chủ vừa cầm 50% giá đất lúc thế chấp, vừa bỏ túi
      trọn giá bán — tiền sinh ra từ hư không. */
-  if(a.tu) chu.cash+=Math.max(0,a.best-(pr.mortg?Math.round(c.p*CFG.redeem):0));
-  pr.own=ai.id; pr.mortg=false; pr.aucN=0; pr.aucGo=null; pr.aucTu=false;
+  if(a.tu) chu.cash+=Math.max(0,a.best-(pr.mortg?giaGiaiChap(a.i):0));
+  pr.own=ai.id; pr.mortg=false; pr.aucN=0; pr.aucGo=null; pr.aucTu=false; pr.rdN=0; pr.rdNghi=0;
   say(who(ai)+" <strong>đấu giá thành công</strong> "+c.n+" "+dr(a.best)+" — "+
       (a.tu?who(chu)+" nhận "+cr(a.best):"<strong>ngân hàng thu trọn</strong>, "+
         who(chu)+" không nhận đồng nào (để thế chấp quá hạn)")+".",1);
@@ -1603,11 +1631,12 @@ async function aucTruocLuot(p){
     if(!aucDen(i)||S.props[i].own!==p.id) continue;
     const pr=S.props[i], c=BOARD[i];
     if(!pr.aucTu&&pr.mortg){
-      const gia=Math.round(c.p*CFG.redeem);
+      const gia=giaGiaiChap(i);
       let giai=false;
       if(p.cash>=gia) giai=p.bot?botCuuDat(p,i,gia):await hoiGiaiChap(p,i,gia);
       if(giai){
         p.cash-=gia; pr.mortg=false; pr.aucN=0; pr.aucGo=null; pr.aucTu=false;
+        pr.rdN=(pr.rdN||0)+1; pr.rdNghi=S.round+CFG.mortgageRest;
         say(who(p)+" <strong>giải chấp</strong> "+c.n+" "+dr(gia)+" trước giờ đấu giá.",1);
         renderAll();
         continue;
@@ -1690,7 +1719,10 @@ function doSell(p,i,forced){
   if(pr.houses>0){take+=pr.houses*houseCost(i)*.5;}
   if(!pr.mortg) take+=c.p*(forced?CFG.sellForced:CFG.sellVol);
   take=Math.round(take);
-  pr.own=null;pr.houses=0;pr.mortg=false;pr.frozen=0;
+  // Xoá cả án phạt xoay thế chấp: ô về sàn thì chủ sau không gánh lịch sử của
+  // chủ trước. Quên chỗ này là người mua lại một ô "đã xoay 4 lần" phải trả
+  // 75% để giải chấp ngay lần đầu — phạt oan, mà chẳng có gì giải thích.
+  pr.own=null;pr.houses=0;pr.mortg=false;pr.frozen=0;pr.rdN=0;pr.rdNghi=0;
   p.cash+=take;
   say(who(p)+(forced?" <strong>bán gấp</strong> ":" bán ")+c.n+" — thu "+cr(take)+
       (forced?' <span class="dr">(ép giá 55%)</span>':" (70%)")+".",forced);
@@ -1700,6 +1732,9 @@ function doSell(p,i,forced){
 function doMortgage(p,i){
   const pr=S.props[i],c=BOARD[i];
   if(pr.mortg||pr.houses>0) return 0;
+  // Chốt cửa ở đây chứ không tin mỗi thuộc tính `disabled` của nút: bot cũng
+  // gọi thẳng hàm này, và bảng huy động vốn cũng vậy.
+  if(nghiConLai(i)>0) return 0;
   const take=Math.round(c.p*CFG.mortgage);
   pr.mortg=true;p.cash+=take;
   pr.aucN=0; pr.aucGo=aucSnap();      // bắt đầu đếm hạn giải chấp
@@ -1836,6 +1871,7 @@ async function bankrupt(p,killerId){
   for(const i of list){
     const pr=S.props[i];
     pr.own=null; pr.houses=0; pr.mortg=false;
+    pr.rdN=0; pr.rdNghi=0;
     pr.frozen=S.turnNo+Math.max(1,nAlive);
   }
   if(list.length) say("→ "+list.length+" ô đất bị <strong>phá dỡ công trình</strong> và "+
@@ -1916,7 +1952,7 @@ function giaiThe(p){
   for(const i of list){
     const pr=S.props[i];
     pr.own=null; pr.houses=0; pr.mortg=false; pr.frozen=0;
-    pr.aucN=0; pr.aucGo=null; pr.aucTu=false;
+    pr.aucN=0; pr.aucGo=null; pr.aucTu=false; pr.rdN=0; pr.rdNghi=0;
   }
   if(list.length) say("→ "+list.length+" ô đất <strong>về như ban đầu</strong> — không công trình, "+
       "không đóng băng, ai dừng vào là mua được ngay.");
@@ -2272,7 +2308,7 @@ function humanRaise(p,amount,canDefer,o,cname){
       // 3. THẾ CHẤP
       html+=`<div class="opt"><div class="opt-h">
         <span class="opt-t">3 &middot; Thế chấp</span>
-        <span class="opt-note">Thu <b>50%</b>, giữ đất, giải chấp ${pct(CFG.redeem)} &middot; mất tiền thuê &amp; mất độc quyền bộ màu</span></div>
+        <span class="opt-note">Thu <b>50%</b>, giữ đất &middot; giải chấp từ ${pct(CFG.redeem)}, <b>mỗi lần xoay lại +${pct(CFG.redeemStep)}</b> &middot; mất tiền thuê &amp; mất độc quyền bộ màu</span></div>
         <div class="opt-b">`;
       if(!mortgable.length) html+=`<div class="empty">Không còn đất nào thế chấp được.</div>`;
       mortgable.sort((a,b)=>BOARD[a].p-BOARD[b].p).forEach(i=>{
@@ -2280,7 +2316,7 @@ function humanRaise(p,amount,canDefer,o,cname){
         const breaks=c.t==="p"&&hasSet(p,c.g);
         const after=p.bank-(limit(p)-Math.round(c.p*CFG.limitRatio));
         html+=`<div class="line"><div class="line-m"><div class="line-n">${c.n}</div>
-          <div class="line-d">Giải chấp ${money(Math.round(c.p*CFG.redeem))}${breaks?" &middot; <span class='warn'>PHÁ BỘ "+G[c.g].vn+" — cả bộ mất ×2</span>":""}${after>0?" &middot; <span class='warn'>h&#7841;n m&#7913;c t&#7909;t "+money(after)+", b&#7883; si&#7871;t sau khi tr&#7843; n&#7907;</span>":""}</div></div>
+          <div class="line-d">Giải chấp ${money(giaGiaiChap(i))}${breaks?" &middot; <span class='warn'>PHÁ BỘ "+G[c.g].vn+" — cả bộ mất ×2</span>":""}${after>0?" &middot; <span class='warn'>h&#7841;n m&#7913;c t&#7909;t "+money(after)+", b&#7883; si&#7871;t sau khi tr&#7843; n&#7907;</span>":""}</div></div>
           <div class="line-v">${money(take)}</div>
           <button class="mini" data-mort="${i}">Thế chấp</button></div>`;
       });
@@ -2418,7 +2454,7 @@ function botPayDown(p){
   // giải chấp nếu dư tiền và việc đó mở lại độc quyền
   for(const i of owned(p)){
     if(!S.props[i].mortg) continue;
-    const c=BOARD[i], cost=Math.round(c.p*CFG.redeem);
+    const c=BOARD[i], cost=giaGiaiChap(i);
     if(p.cash-cost>700){p.cash-=cost;S.props[i].mortg=false;
       say(who(p)+" giải chấp "+c.n+" "+dr(cost)+".");}
   }
@@ -2786,8 +2822,15 @@ function openManage(){
          title: người chơi không rê chuột vào từng nút mờ để hỏi vì sao. */
       if(pr.houses&&!pr.mortg)
         tags.push("<span class='warn'>còn công trình &mdash; bán công trình trước mới thế chấp / bán đất được</span>");
-      if(pr.mortg&&p.cash<Math.round(c.p*CFG.redeem))
-        tags.push("<span class='warn'>thiếu "+money(Math.round(c.p*CFG.redeem)-p.cash)+" nữa mới giải chấp được</span>");
+      if(pr.mortg&&p.cash<giaGiaiChap(i))
+        tags.push("<span class='warn'>thiếu "+money(giaGiaiChap(i)-p.cash)+" nữa mới giải chấp được</span>");
+      /* Hai luật mới phải NÓI RA bằng chữ, không chỉ nằm trong title: nút mờ mà
+         không giải thích thì không phân biệt được "không được phép" với "game
+         quên làm" — đúng luật của bảng này. */
+      if(pr.rdN) tags.push("đã xoay <b>"+pr.rdN+"</b> lần &middot; giải chấp giờ "+pct(tyGiaiChap(i))+
+        (tyGiaiChap(i)>=CFG.redeemMax?" (kịch trần)":", lần sau "+pct(Math.min(CFG.redeemMax,tyGiaiChap(i)+CFG.redeemStep))));
+      if(!pr.mortg&&nghiConLai(i))
+        tags.push("<span class='warn'>vừa giải chấp &mdash; nghỉ <b>"+nghiConLai(i)+"</b> vòng nữa mới thế chấp lại được</span>");
       tags.push("thuê "+money(rentOf(i,7)));
       if(c.t==="p"&&!cb){
         const why=buildBlock(p,i);
@@ -2799,12 +2842,13 @@ function openManage(){
         <div class="line-v" style="display:flex;gap:5px">
         ${cb?`<button class="mini go" data-b="${i}" ${p.cash>=cost&&act?"":"disabled"}>Xây ${money(cost)}</button>`:""}
         ${canSellHouse(p,i)?`<button class="mini" data-dh="${i}"${dis}>Bán nhà</button>`:""}
-        ${!pr.mortg?`<button class="mini" data-m="${i}"${pr.houses||!act?" disabled":""}${
-            pr.houses?' title="Còn công trình trên đất — bán công trình trước rồi mới thế chấp được"':""
+        ${!pr.mortg?`<button class="mini" data-m="${i}"${pr.houses||nghiConLai(i)||!act?" disabled":""}${
+            pr.houses?' title="Còn công trình trên đất — bán công trình trước rồi mới thế chấp được"'
+            :(nghiConLai(i)?' title="Vừa giải chấp xong — nghỉ '+nghiConLai(i)+' vòng nữa"':"")
           }>Thế chấp ${money(Math.round(c.p*CFG.mortgage))}</button>`:""}
-        ${pr.mortg?`<button class="mini" data-rd="${i}"${p.cash>=Math.round(c.p*CFG.redeem)&&act?"":" disabled"}${
-            p.cash<Math.round(c.p*CFG.redeem)?' title="Thiếu '+money(Math.round(c.p*CFG.redeem)-p.cash)+' tiền mặt"':""
-          }>Giải chấp ${money(Math.round(c.p*CFG.redeem))}</button>`:""}
+        ${pr.mortg?`<button class="mini" data-rd="${i}"${p.cash>=giaGiaiChap(i)&&act?"":" disabled"}${
+            p.cash<giaGiaiChap(i)?' title="Thiếu '+money(giaGiaiChap(i)-p.cash)+' tiền mặt"':""
+          }>Giải chấp ${money(giaGiaiChap(i))}</button>`:""}
         ${!pr.aucTu&&!pr.mortg?`<button class="mini" data-auc="${i}"${dis} title="Đấu giá cho người chơi khác, mở phiên ngay. Tiền bán vào túi bạn">Đấu giá từ ${money(aucSan(i))}</button>`:""}
         ${!pr.mortg?`<button class="mini" data-s="${i}"${pr.houses||!act?" disabled":""}${
             pr.houses?' title="Còn công trình trên đất — bán công trình trước"':""
@@ -2870,13 +2914,19 @@ function openManage(){
         finally{ S.busy=false; renderAll(); pushLater(); }
       });
       document.querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>{
-        const i=+b.dataset.rd,c=Math.round(BOARD[i].p*CFG.redeem);
+        const i=+b.dataset.rd,c=giaGiaiChap(i);
         // Nút mờ thì trình duyệt không bắn onclick, nhưng đừng để chuyện
         // tiền âm phụ thuộc vào mỗi cái thuộc tính `disabled`.
         if(!S.props[i].mortg||p.cash<c) return;
         p.cash-=c;
-        S.props[i].mortg=false; S.props[i].aucN=0; S.props[i].aucGo=null;
-        say(who(p)+" giải chấp "+BOARD[i].n+" "+dr(c)+".");xong();});
+        const pr=S.props[i];
+        pr.mortg=false; pr.aucN=0; pr.aucGo=null;
+        pr.rdN=(pr.rdN||0)+1;                    // lần sau giải chấp đắt hơn
+        pr.rdNghi=S.round+CFG.mortgageRest;      // và phải nghỉ trước khi thế chấp lại
+        say(who(p)+" giải chấp "+BOARD[i].n+" "+dr(c)+" &mdash; nghỉ <strong>"+
+            CFG.mortgageRest+" vòng</strong> mới thế chấp lại được"+
+            (tyGiaiChap(i)>CFG.redeem?", lần sau giải chấp "+pct(tyGiaiChap(i)):"")+".");
+        xong();});
       const qt=document.getElementById("mQuit");
       /* Không gọi thẳng giaiThe() ở đây: nút này là cửa một chiều, bấm nhầm là
          mất cả ván chứ không mất một ô đất. Phải qua một bảng hỏi lại. */
@@ -5398,6 +5448,12 @@ function openRules(){
       '<b>mọi người còn sống đều qua Xuất Phát thêm một lần</b>, không phải một lượt đi. '+
       'Tới hạn thì đầu lượt của mình sẽ được hỏi giải chấp trước; không giải thì đấu ngay, '+
       'xong mới tung xúc xắc.</li>'+
+    '<li><b>Không xoay thế chấp được nữa.</b> Giải chấp xong thì ô đó phải <b>nghỉ '+
+      CFG.mortgageRest+' vòng</b> mới thế chấp lại được, và <b>mỗi lần xoay lại thì tiền giải chấp '+
+      '+'+pct(CFG.redeemStep)+'</b> (trần '+pct(CFG.redeemMax)+'). Trước đây giải chấp xoá sạch bộ đếm hạn, '+
+      'nên cứ giải rồi thế chấp lại là ô <b>không bao giờ</b> ra đấu giá &mdash; mà vòng xoay ấy chỉ tốn '+
+      pct(CFG.redeemStep)+' giá đất mỗi lần, tức một đường vay <b>rẻ hơn cả hạng AAA</b>, đi vòng qua '+
+      'toàn bộ hệ thống hạng tín dụng. Ô đổi chủ thì <b>xoá hết</b> số lần đã xoay.</li>'+
     '<li>Không ai ra giá thì ô đó <b>giữ nguyên</b>, đếm lại từ đầu và chờ thêm một hạn nữa.</li>'+
     '<li>Trong ván online, người chơi ở máy khác <b>ra giá trực tiếp được</b> &mdash; bảng ra giá '+
       'tự bật lên ở máy họ. Quá 60 giây không trả lời thì tính là bỏ qua, ván không bị treo.</li></ul>'+
@@ -5416,7 +5472,8 @@ function openRules(){
     '<tr><td>Bán gấp (đang bị siết)</td><td class="n">'+pct(CFG.sellForced)+'</td>'+
       '<td>Mất thêm 15% vì bán dưới áp lực</td></tr>'+
     '<tr><td>Thế chấp</td><td class="n">'+pct(CFG.mortgage)+'</td>'+
-      '<td>Mất tiền thuê, <b>mất độc quyền cả bộ</b>, giải chấp '+pct(CFG.redeem)+'</td></tr>'+
+      '<td>Mất tiền thuê, <b>mất độc quyền cả bộ</b>, giải chấp '+pct(CFG.redeem)+
+      ' và <b>+'+pct(CFG.redeemStep)+' mỗi lần xoay lại</b></td></tr>'+
     '<tr><td>Vay ngân hàng</td><td class="n">&mdash;</td>'+
       '<td>Lãi 6–18%/vòng + gốc bắt buộc '+pct(CFG.principalMin)+'/vòng</td></tr></table>'+
     '<p>Bán công trình (50% vốn) là cách thứ năm, nhưng nó giết dòng tiền thuê nên thường là cuối cùng.</p>'+

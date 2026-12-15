@@ -1070,4 +1070,77 @@ await T("su kien keo dai song DUNG so vong da hua", async()=>{
   }
 }, true);
 
+/* ===== CHAN VONG XOAY THE CHAP =====
+   Lo hong cu: nut Giai chap xoa sach bo dem han (aucN=0, aucGo=null), nen
+   "the chap -> giai chap -> the chap lai" lam o dat KHONG BAO GIO ra dau gia,
+   ma chi ton 5% gia dat moi vong xoay -> duong vay 5%/vong, RE HON MOI HANG
+   tin dung (AAA 6% ... C 18%). Hai khoa: phi tang dan + nghi bat buoc. */
+await T("xoay the chap: phi giai chap tang dan, co tran", ()=>{
+  M.newGame();
+  const G=M.getS(), q=G.players[0], i=6;
+  G.props[i].own=0; G.props[i].rdN=0;
+  const g0=M.giaGiaiChap(i);
+  if(g0!==Math.round(M.BOARD[i].p*M.CFG.redeem))
+    throw new Error("lan dau phai dung CFG.redeem, ra "+g0);
+  let truoc=g0;
+  for(let n=1;n<=3;n++){
+    G.props[i].rdN=n;
+    const g=M.giaGiaiChap(i);
+    if(!(g>truoc)) throw new Error("xoay lan "+n+" ma gia khong tang ("+g+" vs "+truoc+")");
+    truoc=g;
+  }
+  G.props[i].rdN=50;                       // xoay rat nhieu lan
+  if(M.tyGiaiChap(i)>M.CFG.redeemMax+1e-9)
+    throw new Error("vuot tran redeemMax: "+M.tyGiaiChap(i));
+}, true);
+
+await T("xoay the chap: tien xoay phai DAT HON vay ngan hang sau vai lan", ()=>{
+  M.newGame();
+  const i=39;                              // o dat dat nhat
+  const G=M.getS(); G.props[i].own=0;
+  const cam=M.BOARD[i].p*M.CFG.mortgage;   // tien cam duoc khi the chap
+  const han=2;                             // aucHan cho dat trong
+  const laiC=M.TIERS[M.TIERS.length-1].rate;   // hang C, lai dat nhat
+  let lanDat=0;
+  for(let n=0;n<8;n++){
+    G.props[i].rdN=n;
+    const phi=M.giaGiaiChap(i)-Math.round(cam);
+    const laiThuc=phi/cam/han;              // lai thuc moi vong tren so tien dang cam
+    if(laiThuc>laiC){ lanDat=n+1; break; }
+  }
+  if(!lanDat) throw new Error("xoay 8 lan van re hon vay hang C — phi tang chua du");
+  if(lanDat>4) throw new Error("phai toi lan thu "+lanDat+" moi dat hon hang C — tang qua cham");
+}, true);
+
+await T("xoay the chap: giai chap xong phai NGHI, khong the chap lai ngay", ()=>{
+  M.newGame();
+  const G=M.getS(), q=G.players[0], i=6;
+  G.props[i].own=0; q.cash=5000;
+  M.doMortgage(q,i);
+  if(!G.props[i].mortg) throw new Error("the chap lan dau that bai");
+  // giai chap thu cong dung nhu handler cua bang quan ly
+  const pr=G.props[i];
+  q.cash-=M.giaGiaiChap(i);
+  pr.mortg=false; pr.aucN=0; pr.aucGo=null;
+  pr.rdN=(pr.rdN||0)+1; pr.rdNghi=G.round+M.CFG.mortgageRest;
+
+  if(M.nghiConLai(i)!==M.CFG.mortgageRest)
+    throw new Error("nghi "+M.nghiConLai(i)+" vong, cau hinh la "+M.CFG.mortgageRest);
+  if(M.doMortgage(q,i)!==0) throw new Error("dang nghi ma VAN the chap lai duoc — vong xoay chua bi chan");
+  if(G.props[i].mortg) throw new Error("dang nghi ma co the chap that");
+  G.round+=M.CFG.mortgageRest;             // het ky nghi
+  if(M.nghiConLai(i)!==0) throw new Error("het ky nghi ma van con "+M.nghiConLai(i));
+  if(M.doMortgage(q,i)===0) throw new Error("het nghi roi ma van khong the chap duoc");
+}, true);
+
+await T("o doi chu thi XOA sach so lan da xoay", ()=>{
+  M.newGame();
+  const G=M.getS(), q=G.players[0], i=6;
+  G.props[i].own=0; G.props[i].rdN=4; G.props[i].rdNghi=G.round+9;
+  M.doSell(q,i,false);                     // ban chu dong -> o ve san
+  if(G.props[i].rdN!==0||G.props[i].rdNghi!==0)
+    throw new Error("ban roi ma con rdN="+G.props[i].rdN+" rdNghi="+G.props[i].rdNghi
+      +" — chu moi se phai tra "+Math.round(100*M.CFG.redeemMax)+"% ngay lan giai chap dau");
+}, true);
+
 console.log("\n"+ok+" pass, "+fail+" fail");

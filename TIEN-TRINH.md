@@ -414,6 +414,63 @@ tự phình. Phá sản/ván chỉ nhích 0,08 → **0,12**, tức căng thêm c
 
 Bộ thẻ giờ **21 Cơ Hội + 22 Khí Vận**.
 
+**VÒNG XOAY THẾ CHẤP — lỗ hổng tín dụng, đã bịt.** Chủ dự án đặt đúng câu hỏi:
+*"nếu vừa thế chấp để có tiền, chưa gì đã có người đạp nhà trả tiền, xong giải
+chấp rồi lại thế chấp — vậy bao giờ nó mới lên được sàn?"* Câu trả lời cũ:
+**không bao giờ.**
+
+`doMortgage()` đặt `aucN=0`, mà nút *Giải chấp* lại `aucN=0; aucGo=null` — **xoá
+trắng bộ đếm hạn**. Hạn là `2 + số công trình`, đất thế chấp thì không có công
+trình nên đúng 2 vòng. Giải chấp trước hạn là đồng hồ về 0, thế chấp lại là đếm
+từ đầu. Vô hạn.
+
+Và nó **không chỉ là chuyện đất không lên sàn** — đó mới là phần nhẹ. Mỗi vòng
+xoay mất đúng **5% giá đất** (giải chấp 55% − thế chấp 50%), trong khi vẫn cầm
+50% giá đất bằng tiền mặt suốt 2 vòng → **lãi thực 5%/vòng**, tức **rẻ hơn MỌI
+hạng tín dụng** (AAA 6% · A 9% · B 13% · C 18%). Ai hạng C đáng phải chịu 18%
+thì cứ xoay thế chấp là vay được giá 5%: một đường tín dụng **đi vòng qua toàn
+bộ hệ thống hạng tín dụng**, thứ làm nên game này.
+
+Bịt bằng **hai khoá cùng lúc** (chủ dự án chọn cả hai):
+
+| | |
+|---|---|
+| **Phí tăng dần** | mỗi lần giải chấp lại thì tiền giải chấp **+5%**, trần **75%** |
+| **Nghỉ bắt buộc** | giải chấp xong thì ô đó phải nghỉ **3 vòng** mới thế chấp lại được |
+
+Phí tăng dần một mình vẫn cho xoay liên tục trong cùng một vòng; nghỉ bắt buộc
+một mình thì xoay chậm lại nhưng vẫn rẻ mãi. Phải cả hai.
+
+Sau khi bịt, đo lại trên ô đắt nhất (TP.HCM 400$, cầm được 200$):
+
+| Lần xoay | Tiền giải chấp | Phí | Lãi thực/vòng | |
+|---|---|---|---|---|
+| 1 | 220$ | 20$ | 5% | vẫn rẻ hơn AAA |
+| 2 | 240$ | 40$ | 10% | đắt hơn hạng A |
+| 3 | 260$ | 60$ | 15% | đắt hơn hạng B |
+| 4 | 280$ | 80$ | 20% | **đắt hơn hạng C** |
+
+Tức lần đầu vẫn là đường cứu nguy chính đáng (và nên thế — thế chấp sinh ra để
+cứu nguy), nhưng xoay tới lần 4 là đắt hơn khoản vay tệ nhất. Tự nó hết lời.
+
+> **Gom 11 chỗ tính tiền giải chấp về một hàm `giaGiaiChap(i)`.** Trước đây bảng
+> quản lý, bảng huy động vốn, `botRaise`, giá sàn đấu giá, chốt sổ đấu giá, hỏi
+> giải chấp đầu lượt và bảng luật **mỗi chỗ tự nhân `c.p*CFG.redeem`**. Thêm luật
+> mới mà sót một chỗ là nút ghi một giá, trừ tiền một giá khác — kiểu lỗi không
+> ai báo.
+>
+> **Chỗ dễ quên nhất: xoá `rdN`/`rdNghi` khi ô ĐỔI CHỦ.** Bán chủ động, bán gấp,
+> đấu giá, phá sản, giải thể — cả năm đường. Quên là người mua lại một ô "đã xoay
+> 4 lần" phải trả **75%** để giải chấp ngay lần đầu: phạt oan, mà không một chữ
+> giải thích.
+>
+> Và `doMortgage()` tự chặn khi đang nghỉ chứ không tin mỗi `disabled` của nút —
+> bot lẫn bảng huy động vốn đều gọi thẳng hàm này.
+
+**Không chọn phương án "hạn tính dồn"** (`aucN` không về 0 khi giải chấp): đó là
+cách duy nhất thật sự **đưa đất lên sàn**, nhưng nó phạt cả người thế chấp hai
+lần ở hai thời điểm khác nhau trong một ván dài — mà đó là việc chính đáng.
+
 **Phá sản**: thanh lý hết rồi trả theo thứ tự ① Ngân hàng → ② Kẻ kết liễu →
 ③ Chủ nợ lớn đến bé. Đất người phá sản bị phá dỡ công trình và **đóng băng 1 vòng**.
 
