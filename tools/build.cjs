@@ -53,6 +53,7 @@ export function getCapture(){return CAP;}
 export function tapModal(){ openModal=function(html,after){CAP=html; if(after) after();}; }
 export {openManage,openRules,offerBuy,doBorrow,doMortgage,doSell,doSellHouse,buy,rentOf,canBuild,buildBlock,canSellHouse,bankrupt,humanRaise,demand,marginCall,headroom};
 export {giaiThe,giaiTheSo,xacNhanGiaiThe};
+export {taxBase,propTaxOf,TIERS};
 export {aucTick,aucHan,aucSan,aucDen,auction,botBid,aucTruocLuot};
 export {PAWN,pawnSvg,SHAPE_NAMES,rollDice};
 export {botMoMan,kickBotMoMan};

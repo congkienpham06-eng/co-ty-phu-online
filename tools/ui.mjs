@@ -862,4 +862,46 @@ await T("bảng hỏi lại bày đúng con số của giaiTheSo()", ()=>{
   if(p.dead) throw new Error("chỉ MỞ bảng hỏi lại mà đã giải thể luôn");
 }, true);
 
+/* ===== THUE TAI SAN LUY TIEN =====
+   Hai thu de sai nhat: (a) quen von cong trinh trong co so thue - do chinh la
+   lo ro cu, thang om 10 o biet thu nop y het thang om 10 o dat trong; (b) tinh
+   luy tien thanh "nhay bac la danh lai tu dau tren TOAN BO", tao vach da kieu
+   them 1$ tai san thi thue gap doi. */
+await T("thue tinh CA von cong trinh, khong chi gia dat", ()=>{
+  M.newGame();
+  const G=M.getS(), q=G.players[0];
+  G.props[1].own=0;
+  const chiDat=M.taxBase(q);
+  if(chiDat!==M.BOARD[1].p) throw new Error("co so thue dat trong sai: "+chiDat);
+  G.props[1].houses=3;
+  const von=3*M.houseCost(1);
+  if(M.taxBase(q)!==M.BOARD[1].p+von)
+    throw new Error("xay 3 can ma co so thue chi "+M.taxBase(q)+", can "+(M.BOARD[1].p+von)
+      +" - cong trinh lai duoc mien thue, dung loi dang sua");
+  if(M.propTaxOf(q)<=Math.round(chiDat*M.CFG.taxBands[0][1]))
+    throw new Error("xay nha ma thue khong tang");
+}, true);
+
+await T("luy tien danh theo PHAN VUOT, khong co vach da", ()=>{
+  const B=M.CFG.taxBands, moc=B[0][0];
+  const thue=co=>{ let t=0,con=co; for(const [r,k] of B){const ph=Math.min(con,r);t+=ph*k;con-=ph;if(con<=0)break;} return Math.round(t); };
+  const tai=thue(moc), hon=thue(moc+100);
+  if(hon<=tai) throw new Error("vuot bac ma thue khong tang");
+  if(hon-tai>100*B[1][1]+1)
+    throw new Error("them 100$ tai san ma thue tang "+(hon-tai)+"$ - dang danh lai tren TOAN BO, "
+      +"phai chi danh phan vuot (toi da "+Math.round(100*B[1][1])+"$)");
+  if(thue(420)!==Math.round(420*B[0][1]))
+    throw new Error("nguoi giua ban (co so ~420$ theo so do that) da bi danh qua bac 1");
+}, true);
+
+await T("om ca ban thi thue vuot tien luong", ()=>{
+  M.newGame();
+  const G=M.getS(), q=G.players[0];
+  G.props.forEach((pr,i)=>{ if(M.BOARD[i].t==="p"){ pr.own=0; pr.houses=5; } });
+  const t=M.propTaxOf(q);
+  if(t<=M.CFG.salary)
+    throw new Error("om ca ban day biet thu ma thue moi "+t+"$ < luong "+M.CFG.salary
+      +"$ - di vong quanh van LAI, guong vay-xay-tra khong bi chan");
+}, true);
+
 console.log("\n"+ok+" pass, "+fail+" fail");

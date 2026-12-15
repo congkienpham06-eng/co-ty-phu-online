@@ -911,6 +911,11 @@ const RAIL_RENT=[0,25,50,100,200];
 /* ============================ HẰNG SỐ KINH TẾ ============================ */
 const CFG={
   startCash:400, salary:200, propTax:.02,
+  /* Thuế tài sản LUỸ TIẾN, tính kiểu thuế thu nhập: [bề rộng bậc, mức].
+     Vì sao không để 2% phẳng nữa — xem taxBase()/propTaxOf(). Mốc 800$ lấy từ
+     số đo thật: người chơi giữa bàn có cơ sở thuế ~420$, nên bậc đầu KHÔNG
+     chạm tới họ; chỉ người ôm nhiều đất và xây nhiều mới leo lên bậc 2 và 3. */
+  taxBands:[[800,.02],[800,.05],[Infinity,.09]],
   sellVol:.70,        // bán chủ động
   sellForced:.55,     // bán gấp dưới áp lực
   mortgage:.50, redeem:.55,
@@ -1051,6 +1056,42 @@ function limit(p){
     v+=pr.houses*houseCost(i);
   }
   return Math.round(v*CFG.limitRatio);
+}
+/**
+ * Cơ sở tính thuế tài sản: giá đất **cộng VỐN CÔNG TRÌNH** đang đứng trên đó.
+ *
+ * Trước đây chỉ tính giá đất, và đó là một lỗ rò lớn: thằng có 10 ô đầy biệt
+ * thự nộp thuế **y hệt** thằng có 10 ô đất trống, trong khi công trình mới là
+ * thứ nhân tiền thuê lên hàng chục lần. Tức cỗ máy làm giàu được miễn thuế.
+ */
+function taxBase(p){
+  return owned(p).reduce((s,i)=>s+BOARD[i].p+S.props[i].houses*houseCost(i),0);
+}
+/**
+ * Thuế tài sản LUỸ TIẾN, tính theo bậc kiểu thuế thu nhập: mỗi bậc một mức,
+ * áp lên **phần vượt** chứ không phải lên toàn bộ. Nhảy bậc thì chỉ phần mới
+ * bị đánh cao hơn — không có vách đá kiểu "thêm 1$ tài sản, nộp gấp đôi".
+ *
+ * Vì sao phải luỹ tiến: ván dài thì kinh tế **tự phình**. Mỗi vòng mỗi người
+ * được bơm 200$ lương, còn tiền thuê thì chỉ CHẠY VÒNG giữa người chơi chứ
+ * không rời khỏi bàn. Van xả thật chỉ có thuế + lãi ngân hàng, mà thuế 2%
+ * phẳng thì người dẫn đầu nộp ~56$ trong khi vẫn nhận đủ 200$ lương — **mỗi
+ * vòng vẫn lãi ròng 144$ chỉ nhờ đi vòng quanh**. Hệ quả đúng như chủ dự án
+ * gặp khi chơi với người quen: ai cũng leo lên 2–3k, nợ trả dần được hết,
+ * giữa ván không còn một áp lực nào, và cú chí mạng duy nhất còn lại là đạp
+ * phải biệt thự.
+ *
+ * Mức 9% ở bậc trên cùng không bốc đại: nó được chọn để người **ôm cả bàn**
+ * nộp nhiều hơn tiền lương, tức tài sản càng to thì đi vòng quanh càng LỖ —
+ * đó mới là thứ chặn được guồng "vay → xây → trả → vay tiếp".
+ */
+function propTaxOf(p){
+  let con=taxBase(p), t=0;
+  for(const [rong,rate] of CFG.taxBands){
+    const ph=Math.min(con,rong); t+=ph*rate; con-=ph;
+    if(con<=0) break;
+  }
+  return Math.round(t);
 }
 function debtTotal(p){return p.bank+p.debts.reduce((s,d)=>s+d.amount,0);}
 function leverage(p){const a=assets(p);return a<=0?(debtTotal(p)>0?2:0):debtTotal(p)/a;}
@@ -1803,11 +1844,14 @@ async function onPassGo(p){
   p.cash+=CFG.salary;
   say(who(p)+" qua Xuất Phát — lương "+cr(CFG.salary)+". <em>Chốt sổ vòng "+p.goCount+".</em>",1);
 
-  // thuế tài sản 2%
-  const land_=owned(p).reduce((s,i)=>s+BOARD[i].p,0);
-  if(land_>0){
-    const tax=Math.round(land_*CFG.propTax);
-    if(await demand(p,tax,{reason:"thuế tài sản 2%"})==="bankrupt") return "dead";
+  // thuế tài sản luỹ tiến, tính cả vốn công trình
+  const base_=taxBase(p);
+  if(base_>0){
+    const tax=propTaxOf(p);
+    const eff=base_>0?tax/base_:0;
+    say(who(p)+" nộp <strong>thuế tài sản</strong> trên "+money(base_)+
+        " (đất + vốn công trình) &mdash; "+pct(eff)+" thực nộp.");
+    if(await demand(p,tax,{reason:"thuế tài sản"})==="bankrupt") return "dead";
   }
   // ngân hàng: lãi + 20% gốc, rồi nợ còn lại nhân lãi
   if(p.bank>0){
@@ -5234,8 +5278,16 @@ function openRules(){
     '<h4>9 &middot; Chốt sổ mỗi lần qua Xuất Phát</h4>'+
     '<p>Đây là &ldquo;cuối năm tài chính&rdquo; của bạn, chạy theo đúng thứ tự này:</p>'+
     '<ul><li>Nhận lương <b>'+money(CFG.salary)+'</b>.</li>'+
-    '<li>Nộp <b>thuế tài sản '+pct(CFG.propTax)+'</b> giá trị đất đang giữ &mdash; '+
-      'giữ đất không sinh lời là lỗ dần.</li>'+
+    '<li>Nộp <b>thuế tài sản luỹ tiến</b> trên <b>giá đất + vốn công trình</b> đang giữ. '+
+      'Tính theo bậc kiểu thuế thu nhập &mdash; mỗi bậc chỉ đánh vào <b>phần vượt</b>: '+
+      CFG.taxBands.map((b,k)=>{
+        const truoc=CFG.taxBands.slice(0,k).reduce((a,x)=>a+x[0],0);
+        return (b[0]===Infinity?"trên "+money(truoc):
+               (truoc?money(truoc)+"&ndash;"+money(truoc+b[0]):"tới "+money(b[0])))+
+               " &rarr; <b>"+pct(b[1])+"</b>";
+      }).join(" &middot; ")+'. '+
+      'Ôm nhiều đất và xây nhiều thì thuế <b>vượt cả tiền lương</b>, tức đi vòng quanh là lỗ &mdash; '+
+      'đó là thứ duy nhất chặn được guồng <i>vay &rarr; xây &rarr; trả &rarr; vay tiếp</i> của người dẫn đầu.</li>'+
     '<li>Trả ngân hàng tối thiểu <b>lãi + '+pct(CFG.principalMin)+' gốc</b>. '+
       'Dư nợ vòng sau = <b class="num">(dư nợ − đã trả) × (1 + lãi)</b>. '+
       'Trả đúng tối thiểu thì khoản vay tự tiêu sau khoảng 5–6 vòng.</li>'+
