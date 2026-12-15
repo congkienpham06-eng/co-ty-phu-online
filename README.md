@@ -7,7 +7,19 @@ Chỉ cần Node 18+.
 
 ## Chơi ngay — một mình với bot
 
-Tải repo về rồi:
+### Không cài gì hết
+
+Bấm đúp **`src/ty-phu-don-bay.html`** là chơi với bot ngay trong trình duyệt —
+không cần Node, không cần server. Chỉ cần có mạng, vì thư viện 3D `three.js`
+lấy từ CDN. Đổi lại: bản này **không có nhạc nền** (không có server để đọc thư
+mục nhạc) và nút *Với bạn* không chạy.
+
+### Có server (thêm nhạc nền, và chơi được với bạn bè)
+
+Cần **Node 18+**. Chưa có thì `winget install OpenJS.NodeJS.LTS`, rồi **đóng
+PowerShell và mở lại** — đây là chỗ hay vấp nhất: cài xong mà dùng cửa sổ cũ
+thì vẫn báo `node is not recognized`, vì `PATH` chỉ cập nhật ở cửa sổ mới.
+Kiểm bằng `node -v`.
 
 ```
 node server.js
