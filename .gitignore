@@ -4,3 +4,21 @@ tools/sim.mjs
 tools/sim_t.mjs
 tools/chk*.mjs
 tools/probe.js
+
+# Nhạc người chơi tự bỏ vào — có thể hàng trăm bài, vài GB.
+# Git không phải chỗ để nhạc: đẩy lên là repo phình vĩnh viễn, mà xoá
+# khỏi lịch sử thì phải viết lại toàn bộ.
+public/nhac/*
+!public/nhac/DOC-TRUOC-KHI-BO-NHAC-VAO.txt
+
+# Thư mục nhạc gốc chưa đổi tên
+music/
+
+# Ảnh chụp màn hình vứt tạm ở thư mục gốc
+Screenshot *.png
+
+# Lối tắt Windows: chứa đường dẫn tuyệt đối của MÁY NÀY, máy khác tải về là vô dụng
+*.lnk
+
+# Ảnh bộ thẻ bản Việt Nam chụp màn hình — tài liệu tham khảo, không cần để chạy
+17969987*.jpg

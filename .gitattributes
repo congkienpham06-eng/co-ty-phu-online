@@ -1,0 +1,4 @@
+# File .bat BUỘC phải là CRLF. Lưu bằng LF thì Windows không chạy được **và
+# không báo lỗi gì cả** — cửa sổ nháy một cái rồi tắt. Đã mắc một lần.
+*.bat text eol=crlf
+*.ps1 text eol=crlf

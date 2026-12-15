@@ -1,0 +1,55 @@
+BỎ NHẠC CỦA BẠN VÀO ĐÂY
+=======================
+
+BỎ NHẠC VÀO MỘT TRONG HAI CHỖ, CHỖ NÀO CŨNG CHẠY:
+
+  public/nhac/   <- thư mục này
+  music/         <- ngang hàng với server.js
+
+Có hai chỗ để bạn khỏi phải chép cả thư viện nhạc vài GB sang chỗ khác.
+Hai file trùng tên vẫn hiện CẢ HAI — không bài nào bị lược — và mỗi
+dòng ghi rõ nằm thư mục nào để bạn phân biệt.
+
+Chép file nhạc vào một trong hai thư mục trên là xong — game tự thấy và tự thêm vào
+danh sách trong bảng Âm thanh. Không phải sửa code, không phải khởi động lại
+server (danh sách đọc lại mỗi lần mở trang).
+
+  public/nhac/vui-tuoi.mp3   ->  hiện trong danh sách là "vui tuoi"
+  public/nhac/Cho Tet.m4a    ->  hiện trong danh sách là "Cho Tet"
+
+Đuôi file nhận được: .mp3  .ogg  .m4a  .wav  .webm  .flac
+Tên file thành tên bài, nên đặt tên dễ đọc.
+
+LẤY NHẠC Ở ĐÂU CHO ĐÚNG LUẬT
+-----------------------------
+Nhạc trên YouTube/Spotify có bản quyền — tải về nhét vào game là vi phạm,
+kể cả khi không bán. Mấy nguồn dưới đây cho dùng thoải mái:
+
+  · Incompetech (Kevin MacLeod)   - nhạc game/phim, ghi tên tác giả là được
+  · Free Music Archive           - lọc theo giấy phép Creative Commons
+  · Pixabay Music / Chosic        - tải thẳng, không cần ghi tên
+  · OpenGameArt                  - nhạc viết riêng cho game
+  · Bạn tự tạo bằng công cụ nhạc AI rồi tải về
+
+Gõ "royalty free game music" hoặc "nhạc nền game miễn phí bản quyền" là ra.
+
+BỎ CẢ THƯ MỤC VÀI TRĂM BÀI CŨNG ĐƯỢC
+--------------------------------------
+Đã thử với 403 bài: danh sách tải về mất 11ms, bảng chọn vẫn gọn.
+Trong bảng Âm thanh có ô tìm bài, nút Ngẫu nhiên, và chỉ hiện 12 bài một
+lúc — gõ vài chữ để lọc. Hết bài thì tự nhảy sang bài khác (đổi được
+sang lặp một bài).
+
+Chép cả thư mục bằng một lệnh, mở PowerShell ở thư mục dự án:
+
+  Copy-Item "D:\duong\dan
+hac\cuaan\*" "public
+hac\" -Include *.mp3,*.m4a,*.ogg,*.wav
+
+Nhạc KHÔNG bị đẩy lên git (đã chặn trong .gitignore) — vài GB mà commit
+là repo phình vĩnh viễn, xoá đi phải viết lại toàn bộ lịch sử.
+
+LƯU Ý
+-----
+Chỉ bản chạy bằng server (node server.js) mới đọc được thư mục này.
+Bản artifact chơi-với-bot là một file HTML duy nhất nên chỉ có nhạc tự sinh.

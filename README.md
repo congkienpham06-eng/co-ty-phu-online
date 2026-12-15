@@ -5,7 +5,27 @@ Chỉ cần Node 18+.
 
 ---
 
-## Bước 1 — chạy server
+## Chơi ngay — một mình với bot
+
+Tải repo về rồi:
+
+```
+node server.js
+```
+
+Mở `http://localhost:3000`, bấm **Một mình** là chơi với bot ngay. Không cần
+`npm install`, không cần tài khoản, không cần mạng — chỉ cần Node 18+.
+
+Hoặc **bấm đúp `CHOI-CO-TY-PHU.bat`** (Windows): nó bật server, mở đường hầm,
+in ra link và chép sẵn vào clipboard. Đóng cửa sổ là tắt sạch.
+
+Không muốn chạy server thì mở thẳng `src/ty-phu-don-bay.html` bằng trình duyệt
+cũng chơi với bot được — nhưng bản đó **không có nhạc nền** (không có server để
+đọc thư mục nhạc) và nút *Với bạn* không chạy.
+
+---
+
+## Bước 1 — chạy server (chơi với bạn bè)
 
 ```
 node server.js
